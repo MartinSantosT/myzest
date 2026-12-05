@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from typing import List, Optional
 from datetime import datetime, date
 
@@ -8,6 +8,7 @@ class UserRegister(BaseModel):
     email: str
     name: str
     password: str
+    language: Optional[str] = None  # v2.2.0: UI language at sign-up (seeds the examples in it)
 
 class UserLogin(BaseModel):
     email: str
@@ -134,6 +135,14 @@ class RecipeBase(BaseModel):
     is_favorite: bool = False
     source_url: Optional[str] = None
     source_type: str = "original"
+    is_example: bool = False
+
+    # v2.2.0: the editor sends `servings: null` when the field is left empty, which
+    # used to fail with a 422 and the recipe was never saved. Empty -> 1.
+    @field_validator("servings", mode="before")
+    @classmethod
+    def _servings_default(cls, v):
+        return 1 if v in (None, "") else v
 
 class RecipeCreate(RecipeBase):
     ingredients: List[IngredientCreate] = []

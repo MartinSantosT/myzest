@@ -12,6 +12,9 @@
         html, body { background: #1F2937; }
         @media (prefers-color-scheme: light) { html, body { background: #F9FAFB; } }
     </style>
+    <meta name="zest-locales-v" content="__LOCALES_V__">
+    <style>html.i18n-pending body { visibility: hidden; }</style>
+    <script>document.documentElement.classList.add('i18n-pending');setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},3000);</script>
 </head>
 <body class="min-h-screen flex items-center justify-center p-6">
     <div class="w-full max-w-md">

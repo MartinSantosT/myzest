@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 export async function loadCookbooks() {
     try {
@@ -53,13 +54,13 @@ function renderCookbooks() {
                 </div>
                 <div class="p-4">
                     <h3 class="font-bold text-gray-800 dark:text-white group-hover:text-orange-500 transition-colors truncate">${cb.name}</h3>
-                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">${cb.description || 'No description'}</p>
+                    <p class="text-xs text-gray-500 mt-1 line-clamp-2">${cb.description || T('cookbook.noDescription')}</p>
                     <div class="flex items-center justify-between mt-3">
                         <span class="text-xs text-gray-400 flex items-center gap-1">
-                            <i class="ph-bold ph-cooking-pot"></i> ${recipeCount} recipe${recipeCount !== 1 ? 's' : ''}
+                            <i class="ph-bold ph-cooking-pot"></i> ${recipeCount !== 1 ? T('cookbook.recipesCount', {n: recipeCount}) : T('cookbook.recipeCount', {n: recipeCount})}
                         </span>
                         <span class="text-xs text-orange-500 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1">
-                            Open <i class="ph-bold ph-arrow-right"></i>
+                            ${T('cookbook.open')} <i class="ph-bold ph-arrow-right"></i>
                         </span>
                     </div>
                 </div>
@@ -125,7 +126,7 @@ function renderCookbookDetail() {
             <div class="bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 rounded-2xl p-8 border border-orange-200 dark:border-orange-800/40">
                 <h2 class="text-3xl font-black text-gray-800 dark:text-white mb-1">${cb.name}</h2>
                 ${cb.description ? `<p class="text-gray-600 dark:text-gray-400 text-sm mt-2">${cb.description}</p>` : ''}
-                <p class="text-xs text-gray-400 mt-3 italic">Shared intentionally. 🍊</p>
+                <p class="text-xs text-gray-400 mt-3 italic">${T('cookbook.sharedIntentionally')} 🍊</p>
             </div>
         `;
     }
@@ -137,7 +138,7 @@ function renderCookbookDetail() {
             noteContainer.innerHTML = `
                 <div class="bg-orange-50 dark:bg-orange-900/10 border border-orange-200 dark:border-orange-800/30 rounded-2xl p-5 mb-4">
                     <h3 class="font-bold text-gray-700 dark:text-gray-300 mb-2 flex items-center gap-2 text-sm">
-                        <i class="ph-bold ph-pen-nib text-orange-500"></i> Personal note
+                        <i class="ph-bold ph-pen-nib text-orange-500"></i> ${T('cookbook.personalNote')}
                     </h3>
                     <p class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed whitespace-pre-line">${cb.note}</p>
                 </div>
@@ -150,7 +151,7 @@ function renderCookbookDetail() {
 
     const recipes = cb.recipes || [];
     document.getElementById('cbDetailRecipeCount').textContent =
-        `${recipes.length} recipe${recipes.length !== 1 ? 's' : ''}`;
+        recipes.length !== 1 ? T('cookbook.recipesCount', {n: recipes.length}) : T('cookbook.recipeCount', {n: recipes.length});
 
     const grid = document.getElementById('cbDetailGrid');
     const empty = document.getElementById('cbDetailEmpty');
@@ -213,7 +214,7 @@ export function openCookbookModal(cookbookId = null) {
     if (cookbookId) {
         const cb = state.allCookbooks.find(c => c.id === cookbookId);
         if (cb) {
-            document.getElementById('cookbookModalTitle').textContent = 'Edit Cookbook';
+            document.getElementById('cookbookModalTitle').textContent = T('cookbook.edit');
             document.getElementById('cbName').value = cb.name;
             document.getElementById('cbDescription').value = cb.description || '';
             document.getElementById('cbNote').value = cb.note || '';
@@ -227,7 +228,7 @@ export function openCookbookModal(cookbookId = null) {
             document.getElementById('btnDeleteCookbook').classList.remove('hidden');
         }
     } else {
-        document.getElementById('cookbookModalTitle').textContent = 'New Cookbook';
+        document.getElementById('cookbookModalTitle').textContent = T('cookbook.new');
         document.getElementById('btnDeleteCookbook').classList.add('hidden');
     }
 
@@ -320,14 +321,14 @@ export function populateCbRecipeList(filter = '') {
                 ${imgHtml}
                 <div class="min-w-0 flex-1">
                     <p class="text-sm font-medium text-gray-800 dark:text-white truncate">${r.title}</p>
-                    <p class="text-xs text-gray-400">${(r.prep_time || 0) + (r.cook_time || 0)} min · ${r.servings} servings</p>
+                    <p class="text-xs text-gray-400">${(r.prep_time || 0) + (r.cook_time || 0)} min · ${r.servings} ${T('cookbook.servingsLabel')}</p>
                 </div>
             </label>
         `;
     }).join('');
 
     if (!filtered.length) {
-        container.innerHTML = '<p class="text-center text-gray-400 text-sm py-4">No recipes found</p>';
+        container.innerHTML = `<p class="text-center text-gray-400 text-sm py-4">${T('cookbook.noRecipes')}</p>`;
     }
 }
 
@@ -348,7 +349,7 @@ export function toggleCbRecipe(id) {
 }
 
 function updateCbSelectedCount() {
-    document.getElementById('cbSelectedCount').textContent = `(${state.selectedCbRecipes.size} selected)`;
+    document.getElementById('cbSelectedCount').textContent = T('cookbook.selected', {n: state.selectedCbRecipes.size});
 }
 
 function showCbFeedback(msg, isError = false) {
@@ -362,7 +363,7 @@ function showCbFeedback(msg, isError = false) {
 
 export async function saveCookbook() {
     const name = document.getElementById('cbName').value.trim();
-    if (!name) return showCbFeedback('Name is required', true);
+    if (!name) return showCbFeedback(T('cookbook.nameRequired'), true);
 
     const payload = {
         name: name,
@@ -377,7 +378,7 @@ export async function saveCookbook() {
 
     const btn = document.getElementById('btnSaveCookbook');
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+    btn.textContent = T('memory.saving');
 
     try {
         const method = state.editingCookbookId ? 'PUT' : 'POST';
@@ -401,13 +402,13 @@ export async function saveCookbook() {
             }
         } else {
             const err = await res.json();
-            showCbFeedback(err.detail || 'Error saving', true);
+            showCbFeedback(err.detail || T('cookbook.errorSaving'), true);
         }
     } catch (e) {
-        showCbFeedback('Connection error', true);
+        showCbFeedback(T('common.connectionError'), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Save';
+        btn.textContent = T('cookbook.save');
     }
 }
 
@@ -422,8 +423,8 @@ export async function deleteCurrentCookbook() {
     const cb = state.allCookbooks.find(c => c.id === state.editingCookbookId);
     const name = cb ? cb.name : 'this cookbook';
 
-    if (!confirm(`Delete "${name}"? Recipes will NOT be deleted, only the cookbook.`)) return;
-    if (!confirm(`⚠️ CONFIRM: Really delete "${name}"?`)) return;
+    if (!confirm(T('cookbook.deleteConfirm', {name}))) return;
+    if (!confirm(T('cookbook.deleteConfirm2', {name}))) return;
 
     try {
         const res = await authFetch(`${state.API_URL}/cookbooks/${state.editingCookbookId}`, { method: 'DELETE' });

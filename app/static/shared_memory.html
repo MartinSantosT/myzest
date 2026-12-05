@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
     <title>Zest — Shared Moment</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍊</text></svg>">
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
@@ -119,6 +121,28 @@
             </div>
         </div>
 
+        <!-- Social Share Buttons -->
+        <div id="shareSection" class="hidden max-w-3xl mx-auto px-6 py-8 text-center">
+            <p class="text-sm text-gray-400 mb-4">Share this moment</p>
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="shareToWhatsApp()" class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center transition-colors" title="WhatsApp">
+                    <i class="ph-bold ph-whatsapp-logo text-lg"></i>
+                </button>
+                <button onclick="shareToFacebook()" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-colors" title="Facebook">
+                    <i class="ph-bold ph-facebook-logo text-lg"></i>
+                </button>
+                <button onclick="shareToTwitter()" class="w-10 h-10 rounded-full bg-gray-900 hover:bg-gray-800 text-white flex items-center justify-center transition-colors" title="X / Twitter">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                </button>
+                <button onclick="shareToTelegram()" class="w-10 h-10 rounded-full bg-blue-400 hover:bg-blue-500 text-white flex items-center justify-center transition-colors" title="Telegram">
+                    <i class="ph-bold ph-telegram-logo text-lg"></i>
+                </button>
+                <button onclick="copyShareLink()" class="w-10 h-10 rounded-full bg-gray-200 hover:bg-gray-300 text-gray-600 flex items-center justify-center transition-colors" title="Copy link" id="copyLinkBtn">
+                    <i class="ph-bold ph-link text-lg"></i>
+                </button>
+            </div>
+        </div>
+
         <!-- Footer -->
         <footer class="border-t border-gray-200" style="background: linear-gradient(to bottom, #fafaf8, #f5f3ef);">
             <div class="max-w-6xl mx-auto px-8 py-10 flex flex-col items-center">
@@ -162,6 +186,7 @@
         const ownerName = data.owner_name || 'Someone';
 
         document.title = `${m.title} — Zest`;
+        setShareData(m.title + ' — Zest 🍊');
 
         // Meta HTML
         const metaParts = [];
@@ -305,6 +330,42 @@
     function escHtml(str) {
         if (!str) return '';
         return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // --- Social sharing ---
+    let shareTitle = 'Shared Moment — Zest';
+    let shareUrl = window.location.href;
+
+    function setShareData(title) {
+        shareTitle = title;
+        shareUrl = window.location.href;
+        document.getElementById('shareSection').classList.remove('hidden');
+    }
+
+    function shareToWhatsApp() {
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareTitle + ' ' + shareUrl)}`, '_blank');
+    }
+    function shareToFacebook() {
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+    }
+    function shareToTwitter() {
+        window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(shareTitle)}&url=${encodeURIComponent(shareUrl)}`, '_blank');
+    }
+    function shareToTelegram() {
+        window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareTitle)}`, '_blank');
+    }
+    function copyShareLink() {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+            const btn = document.getElementById('copyLinkBtn');
+            btn.innerHTML = '<i class="ph-bold ph-check text-lg"></i>';
+            btn.classList.replace('bg-gray-200', 'bg-green-500');
+            btn.classList.replace('text-gray-600', 'text-white');
+            setTimeout(() => {
+                btn.innerHTML = '<i class="ph-bold ph-link text-lg"></i>';
+                btn.classList.replace('bg-green-500', 'bg-gray-200');
+                btn.classList.replace('text-white', 'text-gray-600');
+            }, 2000);
+        });
     }
 
     init();

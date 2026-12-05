@@ -9,6 +9,7 @@ import { loadRecipeCategories, clearSelectedCategories, hideCategoryDropdown } f
 import { loadRecipeTags, clearSelectedTags } from './tags.js';
 import { addIngredientRow, populateIngredientRows, getIngredientsFromRows, renderIngredientsReadView } from './ingredients.js';
 import { applyFilters, updateStats, loadRecipes } from './recipeFilters.js';
+import { T } from './i18n.js';
 
 export function openModal(isNew = false, r = null) {
     const modal = document.getElementById('recipeModal');
@@ -19,7 +20,7 @@ export function openModal(isNew = false, r = null) {
 
     if (isNew) {
         enableEditMode();
-        document.getElementById('modalTitle').innerText = 'Create New Recipe';
+        document.getElementById('modalTitle').innerText = T('recipe.createNew');
         document.getElementById('recipeId').value = '';
         document.getElementById('recipeSourceInfo').classList.add('hidden');
 
@@ -37,7 +38,7 @@ export function openModal(isNew = false, r = null) {
 
         updateImagePreview();
     } else {
-        document.getElementById('modalTitle').innerText = 'Read Mode';
+        document.getElementById('modalTitle').innerText = T('recipe.readMode');
         document.getElementById('recipeId').value = r.id;
         document.getElementById('inputTitle').value = r.title;
         document.getElementById('inputTime').value = r.prep_time || 0;
@@ -109,7 +110,7 @@ export function enableEditMode() {
     if (recipeId) {
         document.getElementById('btnDelete').classList.remove('hidden');
     }
-    document.getElementById('modalTitle').innerText = 'Editing...';
+    document.getElementById('modalTitle').innerText = T('recipe.editing');
     document.getElementById('modalTitleIcon').innerHTML = '<i class="ph-duotone ph-pencil-simple text-white"></i>';
 
     document.getElementById('ingredientsReadView').classList.add('hidden');
@@ -157,7 +158,7 @@ export async function saveRecipe() {
     const btn = document.getElementById('btnSave');
 
     const originalText = btn.innerHTML;
-    btn.innerHTML = '<i class="ph-duotone ph-spinner animate-spin"></i> Saving...';
+    btn.innerHTML = `<i class="ph-duotone ph-spinner animate-spin"></i> ${T('recipe.saving')}`;
     btn.disabled = true;
 
     // Preserve source_url and source_type from original recipe (if editing)
@@ -197,11 +198,11 @@ export async function saveRecipe() {
             }
         } else {
             const err = await res.json();
-            alert("Error saving: " + (err.detail || "Check the console"));
+            alert(T('recipe.errorSaving') + " " + (err.detail || "Check the console"));
         }
     } catch (e) {
         console.error(e);
-        alert("Connection error");
+        alert(T('auth.connectionError'));
     } finally {
         btn.innerHTML = originalText;
         btn.disabled = false;
@@ -219,7 +220,7 @@ export async function handleFileUpload(input) {
                 document.getElementById('inputImage').value = data.url;
                 updateImagePreview();
             }
-        } catch (e) { alert("Error uploading image"); }
+        } catch (e) { alert(T('recipe.errorUploadImage')); }
     }
 }
 
@@ -259,22 +260,22 @@ export async function toggleFavorite(recipeId, currentState) {
                 window.updateDetailFavoriteButton(recipeId, data.is_favorite);
             }
         } else {
-            alert('Error updating favorite');
+            alert(T('recipe.errorFavorite'));
         }
     } catch (e) {
         console.error('Error:', e);
-        alert('Connection error');
+        alert(T('auth.connectionError'));
     }
 }
 
 export async function confirmDelete() {
     const id = document.getElementById('recipeId').value;
-    if (!id) return alert("No recipe to delete");
+    if (!id) return alert(T('recipe.noRecipeToDelete'));
 
     const title = document.getElementById('inputTitle').value || 'this recipe';
 
-    if (!confirm(`Delete "${title}"?\n\nThis action cannot be undone.`)) return;
-    if (!confirm(`⚠️ CONFIRM: Do you really want to permanently delete "${title}"?`)) return;
+    if (!confirm(`${T('recipe.confirmDelete')}`)) return;
+    if (!confirm(`${T('recipe.confirmDeleteFinal')}`)) return;
 
     try {
         const res = await authFetch(`${state.API_URL}/recipes/${id}`, { method: 'DELETE' });
@@ -282,11 +283,11 @@ export async function confirmDelete() {
             closeModal();
             loadRecipes();
         } else {
-            alert("Error deleting recipe");
+            alert(T('common.error'));
         }
     } catch (e) {
         console.error(e);
-        alert("Connection error");
+        alert(T('auth.connectionError'));
     }
 }
 

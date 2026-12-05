@@ -126,7 +126,18 @@ function renderMemoryDetail() {
             <h1 class="text-3xl font-black text-gray-800 dark:text-white">${m.title}</h1>
             ${eventDate ? `<p class="text-orange-500 mt-2 flex items-center gap-2 font-medium"><i class="ph-bold ph-calendar"></i> ${eventDate}</p>` : ''}
             ${m.location ? `<p class="text-gray-500 mt-1 flex items-center gap-2 text-sm"><i class="ph-bold ph-map-pin"></i> ${m.location}</p>` : ''}
-            ${m.recipe ? `<a onclick="event.stopPropagation(); if(window.openRecipeDetail) window.openRecipeDetail(${m.recipe.id})" class="inline-flex items-center gap-2 mt-2 text-sm text-gray-500 hover:text-orange-500 cursor-pointer transition-colors"><i class="ph-bold ph-cooking-pot"></i> ${m.recipe.title}</a>` : ''}
+            ${m.recipe ? `
+            <a onclick="event.stopPropagation(); if(window.openRecipeDetail) window.openRecipeDetail(${m.recipe.id})"
+               class="inline-flex items-center gap-3 mt-3 p-2 pr-4 bg-orange-50 dark:bg-orange-900/15 border border-orange-200 dark:border-orange-800/40 rounded-xl cursor-pointer hover:border-orange-400 transition-colors group/recipe">
+                ${m.recipe.image_url
+                    ? `<img src="${m.recipe.image_url}" class="w-12 h-12 rounded-lg object-cover shrink-0">`
+                    : `<div class="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center shrink-0"><i class="ph-bold ph-cooking-pot text-orange-500"></i></div>`}
+                <div class="min-w-0">
+                    <p class="text-[10px] uppercase tracking-wider text-orange-400 font-bold">${T('memory.linkedRecipe')}</p>
+                    <p class="text-sm font-bold text-gray-800 dark:text-gray-200 group-hover/recipe:text-orange-500 transition-colors truncate">${m.recipe.title}</p>
+                </div>
+                <i class="ph-bold ph-arrow-right text-orange-400 ml-1 shrink-0"></i>
+            </a>` : ''}
         </div>
 
         <!-- Photo gallery -->
@@ -173,19 +184,14 @@ export async function openMemoryModal(id = null) {
     state.setEditingMemoryId(id);
     pendingPhotos = [];
 
-    // Load FRESH recipes for dropdown (in case new ones were added)
-    const recipeSelect = document.getElementById('memoryRecipeId');
+    // Load FRESH recipes (for the linked-recipe typeahead — S73-C)
     try {
         const recipesRes = await authFetch(`${state.API_URL}/recipes/`);
         if (recipesRes.ok) {
             const freshRecipes = await recipesRes.json();
             state.setAllRecipes(freshRecipes);
         }
-    } catch (e) { console.warn('Error loading recipes for dropdown:', e); }
-
-    const options = [`<option value="">${T('memory.noLinkedRecipe')}</option>`];
-    state.allRecipes.forEach(r => { options.push(`<option value="${r.id}">${r.title}</option>`); });
-    recipeSelect.innerHTML = options.join('');
+    } catch (e) { console.warn('Error loading recipes for typeahead:', e); }
 
     if (id) {
         // Edit mode — load data BEFORE showing
@@ -197,6 +203,8 @@ export async function openMemoryModal(id = null) {
                 document.getElementById('memoryTitle').value = m.title;
                 document.getElementById('memoryEventDate').value = m.event_date || '';
                 document.getElementById('memoryRecipeId').value = m.recipe_id || '';
+                // Preload the typeahead with the linked recipe's name (S73-C / T4)
+                document.getElementById('memoryRecipeSearch').value = m.recipe ? m.recipe.title : '';
                 document.getElementById('memoryDescription').value = m.description || '';
                 document.getElementById('memoryLocation').value = m.location || '';
                 renderPhotosArea(m.photos || [], id);
@@ -209,6 +217,7 @@ export async function openMemoryModal(id = null) {
         document.getElementById('memoryTitle').value = '';
         document.getElementById('memoryEventDate').value = '';
         document.getElementById('memoryRecipeId').value = '';
+        document.getElementById('memoryRecipeSearch').value = '';
         document.getElementById('memoryDescription').value = '';
         document.getElementById('memoryLocation').value = '';
         renderPhotosArea([], null);
@@ -276,6 +285,22 @@ async function handlePhotoSelect(input) {
         try {
             exifData = await readExifData(file);
         } catch (e) { console.warn('Could not read EXIF:', e); }
+
+        // S73-C: client-side parser only does JPEG. If it found no date (typically
+        // an iPhone HEIC), ask the server to read EXIF (Pillow + pillow-heif).
+        if (!exifData.date) {
+            try {
+                const fd = new FormData();
+                fd.append('file', file);
+                const r = await authFetch(`${state.API_URL}/api/exif`, { method: 'POST', body: fd });
+                if (r.ok) {
+                    const srv = await r.json();
+                    exifData.date = exifData.date || srv.date;
+                    exifData.lat = exifData.lat || srv.lat;
+                    exifData.lon = exifData.lon || srv.lon;
+                }
+            } catch (e) { /* best-effort fallback */ }
+        }
 
         if (memoryId) {
             // Edit mode — upload directly to server
@@ -563,9 +588,75 @@ function formatDate(dateStr) {
     } catch (e) { return dateStr; }
 }
 
+// ============ LINKED-RECIPE TYPEAHEAD (S73-C) ============
+let _memRecipeActiveIdx = -1;
+
+function filterMemoryRecipes() {
+    const input = document.getElementById('memoryRecipeSearch');
+    const dropdown = document.getElementById('memoryRecipeDropdown');
+    const q = (input.value || '').toLowerCase().trim();
+    let matches = state.allRecipes || [];
+    if (q) matches = matches.filter(r => (r.title || '').toLowerCase().includes(q));
+    matches = matches.slice(0, 8);
+    if (!matches.length) { dropdown.classList.add('hidden'); return; }
+    _memRecipeActiveIdx = -1;
+    dropdown.innerHTML = matches.map(r => {
+        const safeTitle = (r.title || '').replace(/"/g, '&quot;');
+        return `
+        <button type="button" data-id="${r.id}" data-title="${safeTitle}"
+            onmousedown="event.preventDefault(); selectMemoryRecipe(${r.id}, this.dataset.title)"
+            class="w-full text-left px-4 py-2.5 text-sm hover:bg-orange-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-3">
+            ${r.image_url
+                ? `<img src="${r.image_url}" class="w-8 h-8 rounded object-cover shrink-0">`
+                : `<div class="w-8 h-8 rounded bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center shrink-0"><i class="ph-bold ph-cooking-pot text-orange-500 text-sm"></i></div>`}
+            <span class="truncate text-gray-800 dark:text-gray-200">${r.title}</span>
+        </button>`;
+    }).join('');
+    dropdown.classList.remove('hidden');
+}
+
+function selectMemoryRecipe(id, title) {
+    document.getElementById('memoryRecipeId').value = id;
+    document.getElementById('memoryRecipeSearch').value = title;
+    document.getElementById('memoryRecipeDropdown').classList.add('hidden');
+}
+
+function clearMemoryRecipe() {
+    document.getElementById('memoryRecipeId').value = '';
+    document.getElementById('memoryRecipeSearch').value = '';
+    document.getElementById('memoryRecipeDropdown').classList.add('hidden');
+}
+
+function hideMemoryRecipeDropdown() {
+    setTimeout(() => document.getElementById('memoryRecipeDropdown')?.classList.add('hidden'), 150);
+}
+
+function memoryRecipeKeydown(e) {
+    const dropdown = document.getElementById('memoryRecipeDropdown');
+    if (dropdown.classList.contains('hidden')) return;
+    const items = [...dropdown.querySelectorAll('button')];
+    if (!items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); _memRecipeActiveIdx = Math.min(_memRecipeActiveIdx + 1, items.length - 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); _memRecipeActiveIdx = Math.max(_memRecipeActiveIdx - 1, 0); }
+    else if (e.key === 'Enter') {
+        e.preventDefault();
+        const it = items[_memRecipeActiveIdx >= 0 ? _memRecipeActiveIdx : 0];
+        if (it) selectMemoryRecipe(parseInt(it.dataset.id), it.dataset.title);
+        return;
+    } else if (e.key === 'Escape') { dropdown.classList.add('hidden'); return; }
+    else return;
+    items.forEach((it, i) => it.classList.toggle('bg-orange-50', i === _memRecipeActiveIdx));
+}
+
+
 // ============ WINDOW EXPOSURE ============
 // Temporary moment cards (Phase 7)
 
+window.filterMemoryRecipes = filterMemoryRecipes;
+window.selectMemoryRecipe = selectMemoryRecipe;
+window.clearMemoryRecipe = clearMemoryRecipe;
+window.hideMemoryRecipeDropdown = hideMemoryRecipeDropdown;
+window.memoryRecipeKeydown = memoryRecipeKeydown;
 window.loadMemories = loadMemories;
 window.openMemoryDetail = openMemoryDetail;
 window.openMemoryModal = openMemoryModal;
@@ -654,7 +745,8 @@ async function checkMemoryShareLink(memoryId) {
     } catch (e) { /* no existing link */ }
 }
 
-async function generateMemoryShareLink() {
+async function generateMemoryShareLink(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
     try {
         const token = (localStorage.getItem('zest_token') || sessionStorage.getItem('zest_token'));
         const res = await fetch(`${state.API_URL}/memories/${currentCardMemoryId}/share`, {
@@ -671,7 +763,8 @@ async function generateMemoryShareLink() {
         }
     } catch (e) {
         console.error('Error generating memory link:', e);
-    }
+        _showToast(T('memory.errorGenerating'));
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
 async function copyMemoryShareLink() {
@@ -810,7 +903,32 @@ async function loadCardPreview() {
     }
 }
 
-async function downloadCard() {
+// S73-C: loading state on async share buttons — disable + spinner while working
+// (generating the public link + card takes 1-2s) so people don't click 3 times.
+function _setBtnLoading(btn, loading) {
+    if (!btn) return;
+    if (loading) {
+        if (btn.dataset.busy === '1') return false; // already working
+        btn.dataset.busy = '1';
+        btn._origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.classList.add('opacity-60', 'cursor-not-allowed');
+        // Keep any label text, swap the leading icon for a spinner.
+        const hasText = btn.querySelector('span');
+        btn.innerHTML = hasText
+            ? `<i class="ph-bold ph-spinner animate-spin"></i> <span>${T('memory.generating')}</span>`
+            : `<i class="ph-bold ph-spinner animate-spin text-lg"></i>`;
+    } else {
+        btn.dataset.busy = '';
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        if (btn._origHtml != null) btn.innerHTML = btn._origHtml;
+    }
+    return true;
+}
+
+async function downloadCard(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
     try {
         const token = (localStorage.getItem('zest_token') || sessionStorage.getItem('zest_token'));
         const res = await fetch(_buildCardUrl(), {
@@ -827,14 +945,27 @@ async function downloadCard() {
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
+        } else {
+            _showToast(T('memory.errorGenerating'));
         }
     } catch (e) {
         console.error('Error downloading card:', e);
-        alert('Error downloading');
+        _showToast(T('memory.errorGenerating'));
+    } finally {
+        if (btn) _setBtnLoading(btn, false);
     }
 }
 
-async function shareCard() {
+async function shareCard(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        await _shareCardInner();
+    } finally {
+        if (btn) _setBtnLoading(btn, false);
+    }
+}
+
+async function _shareCardInner() {
     // Try Web Share API (mobile)
     if (navigator.share && navigator.canShare) {
         try {
@@ -876,6 +1007,18 @@ function _getMemoryShareUrl() {
     return document.getElementById('memoryShareLinkUrl')?.value || '';
 }
 
+// S73-B: social shares need a public URL whose OG tags render the Moment Card
+// preview. Auto-generate the share link if the user hasn't yet, so FB/WhatsApp/
+// Telegram never open with an empty/rootless link.
+async function _ensureMemoryShareLink() {
+    let url = _getMemoryShareUrl();
+    if (!url) {
+        await generateMemoryShareLink();
+        url = _getMemoryShareUrl();
+    }
+    return url;
+}
+
 // Helper: get the image as File for sharing
 async function _getCardFile() {
     const token = (localStorage.getItem('zest_token') || sessionStorage.getItem('zest_token'));
@@ -907,87 +1050,86 @@ async function _shareWithImage(title) {
     return false;
 }
 
-async function shareToWhatsApp() {
-    const shared = await _shareWithImage('WhatsApp');
-    if (!shared) {
-        // Fallback: download image and open WhatsApp with text
-        await downloadCard();
-        setTimeout(() => {
-            window.open(`https://wa.me/?text=${encodeURIComponent(_getShareText())}`, '_blank');
-        }, 500);
-    }
+async function shareToWhatsApp(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        const shareUrl = await _ensureMemoryShareLink();
+        const shared = await _shareWithImage('WhatsApp');
+        if (!shared) {
+            const text = encodeURIComponent(`${_getShareText()}${shareUrl ? ' ' + shareUrl : ''}`);
+            window.open(`https://wa.me/?text=${text}`, '_blank');
+        }
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
-async function shareToTelegram() {
-    const shared = await _shareWithImage('Telegram');
-    if (!shared) {
-        await downloadCard();
-        const shareUrl = _getMemoryShareUrl() || window.location.origin;
-        const text = encodeURIComponent(_getShareText());
-        setTimeout(() => {
-            window.open(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${text}`, '_blank');
-        }, 500);
-    }
+async function shareToTelegram(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        const shareUrl = await _ensureMemoryShareLink();
+        const shared = await _shareWithImage('Telegram');
+        if (!shared) {
+            const text = encodeURIComponent(_getShareText());
+            const url = shareUrl || window.location.origin;
+            window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`, '_blank');
+        }
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
-async function shareToTwitter() {
-    const shared = await _shareWithImage('X');
-    if (!shared) {
-        await downloadCard();
-        setTimeout(() => {
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(_getShareText())}`, '_blank');
-        }, 500);
-    }
+async function shareToTwitter(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        const shareUrl = await _ensureMemoryShareLink();
+        const shared = await _shareWithImage('X');
+        if (!shared) {
+            const text = encodeURIComponent(_getShareText());
+            const url = shareUrl || window.location.origin;
+            window.open(`https://x.com/intent/tweet?text=${text}&url=${encodeURIComponent(url)}`, '_blank');
+        }
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
-async function shareToFacebook() {
-    const shared = await _shareWithImage('Facebook');
-    if (!shared) {
-        await downloadCard();
-        const shareUrl = _getMemoryShareUrl() || window.location.origin;
-        setTimeout(() => {
-            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(_getShareText())}`, '_blank');
-        }, 500);
-    }
+async function shareToFacebook(btn) {
+    // FB sharer needs a URL with OG tags — generate the public link first so FB
+    // scrapes the Moment Card preview instead of opening an empty editor (S73-B A2).
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        const shareUrl = await _ensureMemoryShareLink();
+        const shared = await _shareWithImage('Facebook');
+        if (!shared) {
+            const url = shareUrl || window.location.origin;
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`, '_blank');
+        }
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
-async function shareToInstagram() {
-    // Instagram has no URL scheme for sharing — use Web Share API
-    const shared = await _shareWithImage('Instagram');
-    if (!shared) {
-        // Fallback: download the image for user to manually upload
-        await downloadCard();
-        _showToast(T('memory.imageDownloaded'));
-    }
+async function shareToInstagram(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
+    try {
+        const shared = await _shareWithImage('Instagram');
+        if (!shared) {
+            await downloadCard();
+            _showToast(T('memory.imageCopied'));
+        }
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
-async function copyCardImage() {
+async function copyCardImage(btn) {
+    if (btn && _setBtnLoading(btn, true) === false) return;
     try {
         const file = await _getCardFile();
-        // Try to copy image to clipboard
         if (navigator.clipboard && navigator.clipboard.write) {
             const item = new ClipboardItem({ 'image/png': file });
             await navigator.clipboard.write([item]);
-            _showCopyFeedback();
             _showToast(T('memory.imageCopied'));
             return;
         }
+        // Fallback: download
+        await downloadCard();
+        _showToast(T('memory.imageDownloaded'));
     } catch (e) {
         console.warn('Could not copy image:', e);
-    }
-    // Fallback: download
-    await downloadCard();
-    _showCopyFeedback();
-    _showToast(T('memory.imageDownloaded'));
-}
-
-function _showCopyFeedback() {
-    const btn = document.querySelector('button[onclick="copyCardImage()"]');
-    if (btn) {
-        const originalHtml = btn.innerHTML;
-        btn.innerHTML = '<i class="ph-bold ph-check text-lg text-green-500"></i>';
-        setTimeout(() => { btn.innerHTML = originalHtml; }, 1500);
-    }
+        _showToast(T('memory.errorGenerating'));
+    } finally { if (btn) _setBtnLoading(btn, false); }
 }
 
 function _showToast(msg) {

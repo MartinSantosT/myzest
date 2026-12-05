@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { formatQuantity } from './calculator.js';
+import { T } from './i18n.js';
 
 export function addWtcToShoppingList(recipeId) {
     const result = state.wtcResultsCache.find(r => r.recipe.id === recipeId);
@@ -65,7 +66,7 @@ export function removeShoppingGroup(index) {
 
 export function clearShoppingList() {
     if (!state.shoppingList.length) return;
-    if (!confirm('Clear entire shopping list?')) return;
+    if (!confirm(T('shop.clearConfirm'))) return;
     state.setShoppingList([]);
     updateShoppingBadge();
     renderShoppingList();
@@ -103,7 +104,7 @@ export function renderShoppingList() {
             <div class="flex items-center justify-between px-5 py-3 bg-gray-50 dark:bg-gray-900/50 border-b border-gray-200 dark:border-gray-700">
                 <div>
                     <h4 class="font-bold text-gray-800 dark:text-white text-sm">${group.recipeName}</h4>
-                    <p class="text-xs text-gray-400">${group.servings} servings · ${group.items.length} ingredient${group.items.length !== 1 ? 's' : ''}</p>
+                    <p class="text-xs text-gray-400">${group.servings} ${T('shop.servings')} · ${group.items.length} ${T('shop.ingredients')}</p>
                 </div>
                 <button onclick="removeShoppingGroup(${gi})" class="text-gray-400 hover:text-red-500 transition-colors p-1">
                     <i class="ph-bold ph-x text-sm"></i>

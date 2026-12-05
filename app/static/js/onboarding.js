@@ -3,6 +3,7 @@
 // ============================================
 
 import * as state from './state.js';
+import { T } from './i18n.js';
 
 const ONBOARDING_KEY = 'zest_onboarding_done';
 
@@ -10,27 +11,35 @@ let currentStep = 0;
 const steps = [
     {
         icon: 'ph-bold ph-orange-slice',
-        title: 'Welcome to Zest',
-        subtitle: 'Your personal culinary diary',
-        body: 'We don\'t save recipes.<br><strong>We save the moments around the table.</strong>',
+        title: () => T('onboarding.welcome'),
+        subtitle: () => T('onboarding.tagline'),
+        body: () => `${T('onboarding.motto')}`,
         color: 'from-orange-500 to-red-500',
         cta: null
     },
     {
         icon: 'ph-bold ph-cooking-pot',
-        title: 'Your recipes, your story',
-        subtitle: 'Start by creating your first recipe',
-        body: 'You can <strong>create a recipe from scratch</strong> or <strong>import it from a URL</strong> from any cooking site. All your recipes are saved securely.',
+        title: () => T('onboarding.recipesTitle'),
+        subtitle: () => T('onboarding.recipesDesc'),
+        body: () => T('onboarding.recipesBody'),
         color: 'from-orange-500 to-amber-500',
         cta: null
     },
     {
         icon: 'ph-bold ph-camera',
-        title: 'Memories',
-        subtitle: 'What makes Zest different',
-        body: 'Every recipe has a story. The birthday when you made the cake, Christmas with pozole, dinner with friends.<br><br><strong>Save those moments in Memories</strong> — with photos, dates, location and the story of what happened.',
+        title: () => T('onboarding.memoriesTitle'),
+        subtitle: () => T('onboarding.memoriesDesc'),
+        body: () => T('onboarding.memoriesBody'),
         color: 'from-amber-500 to-orange-500',
-        cta: { label: 'Create my first memory', action: 'finishAndOpenMemory()' }
+        cta: { label: () => T('onboarding.createFirstMemory'), action: 'finishAndOpenMemory()' }
+    },
+    {
+        icon: 'ph-bold ph-sparkle',
+        title: () => T('onboarding.examplesTitle'),
+        subtitle: () => T('onboarding.examplesDesc'),
+        body: () => T('onboarding.examplesBody'),
+        color: 'from-violet-500 to-orange-500',
+        cta: { label: () => T('onboarding.saveFirstRecipe'), action: 'finishAndCreateRecipe()', icon: 'ph-plus-circle' }
     }
 ];
 
@@ -50,6 +59,11 @@ function renderOnboardingStep() {
     const step = steps[currentStep];
     const isLast = currentStep === steps.length - 1;
     const isFirst = currentStep === 0;
+    const title = typeof step.title === 'function' ? step.title() : step.title;
+    const subtitle = typeof step.subtitle === 'function' ? step.subtitle() : step.subtitle;
+    const body = typeof step.body === 'function' ? step.body() : step.body;
+    const ctaLabel = step.cta && typeof step.cta.label === 'function' ? step.cta.label() : (step.cta?.label || '');
+    const ctaIcon = step.cta?.icon || 'ph-camera';
 
     const container = document.getElementById('onboardingContent');
     container.innerHTML = `
@@ -58,13 +72,13 @@ function renderOnboardingStep() {
             <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-white/20 mb-4">
                 <i class="${step.icon} text-4xl text-white"></i>
             </div>
-            <h2 class="text-3xl font-black text-white">${step.title}</h2>
-            <p class="text-white/80 mt-2">${step.subtitle}</p>
+            <h2 class="text-3xl font-black text-white">${title}</h2>
+            <p class="text-white/80 mt-2">${subtitle}</p>
         </div>
 
         <!-- Body -->
         <div class="p-8 text-center">
-            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">${step.body}</p>
+            <p class="text-gray-600 dark:text-gray-300 leading-relaxed">${body}</p>
         </div>
 
         <!-- Progress dots + buttons -->
@@ -80,24 +94,24 @@ function renderOnboardingStep() {
             <div class="flex flex-col gap-3">
                 ${step.cta ? `
                     <button onclick="${step.cta.action}" class="w-full bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2">
-                        <i class="ph-bold ph-camera"></i> ${step.cta.label}
+                        <i class="ph-bold ${ctaIcon}"></i> ${ctaLabel}
                     </button>
                     <button onclick="finishOnboarding()" class="w-full px-5 py-3 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-                        Explore on my own
+                        ${T('onboarding.explore')}
                     </button>
                 ` : `
                     <div class="flex gap-3">
                         ${!isFirst ? `
                             <button onclick="onboardingPrev()" class="flex-1 px-5 py-3 rounded-xl text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
-                                <i class="ph-bold ph-arrow-left"></i> Previous
+                                <i class="ph-bold ph-arrow-left"></i> ${T('onboarding.previous')}
                             </button>
                         ` : `
                             <button onclick="skipOnboarding()" class="flex-1 px-5 py-3 rounded-xl text-sm font-bold text-gray-400 hover:text-gray-600 transition-colors">
-                                Skip
+                                ${T('onboarding.skip')}
                             </button>
                         `}
                         <button onclick="onboardingNext()" class="flex-1 bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-xl text-sm font-bold transition-colors">
-                            Next <i class="ph-bold ph-arrow-right"></i>
+                            ${T('onboarding.next')} <i class="ph-bold ph-arrow-right"></i>
                         </button>
                     </div>
                 `}
@@ -134,6 +148,15 @@ function finishAndOpenMemory() {
     }, 300);
 }
 
+function finishAndCreateRecipe() {
+    finishOnboarding();
+    // Open the new-recipe modal so the user can save/import their first recipe
+    if (window.showView) window.showView('recipes');
+    setTimeout(() => {
+        if (window.openModal) window.openModal(true, null);
+    }, 300);
+}
+
 function skipOnboarding() {
     finishOnboarding();
 }
@@ -143,6 +166,7 @@ window.onboardingNext = onboardingNext;
 window.onboardingPrev = onboardingPrev;
 window.finishOnboarding = finishOnboarding;
 window.finishAndOpenMemory = finishAndOpenMemory;
+window.finishAndCreateRecipe = finishAndCreateRecipe;
 window.skipOnboarding = skipOnboarding;
 window.showOnboarding = showOnboarding;
 window.shouldShowOnboarding = shouldShowOnboarding;

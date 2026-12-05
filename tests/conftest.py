@@ -37,6 +37,10 @@ app.dependency_overrides[get_db] = override_get_db
 @pytest.fixture(autouse=True)
 def setup_db():
     """Creates tables before each test, removes them after."""
+    # The rate limiter (e.g. 10 logins/minute) is in-memory and shared by the
+    # whole run: without a reset, later tests hit 429 and fail with
+    # KeyError: 'access_token' depending on test order.
+    app.state.limiter.reset()
     Base.metadata.create_all(bind=engine)
     # Create directories expected by the app
     import os

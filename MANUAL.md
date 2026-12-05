@@ -37,6 +37,8 @@
 
 ### Quick Start
 
+From v2.2.0 there is a published multi-arch image (amd64 + arm64) — see the README, **Quickstart → Option A**, for the `docker run` / `docker compose` commands. To build from source instead:
+
 ```bash
 git clone https://github.com/MartinSantosT/myzest.git
 cd myzest
@@ -50,7 +52,7 @@ Open **http://localhost:8000** in your browser. That's it.
 
 There is no default account. When you open Zest for the first time at `http://localhost:8000`, the server detects that no users exist yet and redirects you to **`/welcome`** — a one-time setup screen where you create the admin user.
 
-The very first user that registers automatically becomes the admin and receives 12 example recipes (with photos) to explore the app. After this, the URL `/welcome` is no longer reachable — visiting it redirects to `/login`.
+The very first user that registers automatically becomes the admin and receives 4 example recipes (with photos, a cookbook and two memories) to explore the app, in the language the browser uses (English or Spanish; English for any other language). They carry an **EXAMPLE** badge, don't count in your stats, and can be deleted anytime. After this, the URL `/welcome` is no longer reachable — visiting it redirects to `/login`.
 
 Subsequent users (family members, etc.) register from `/register`, accessible from a "Sign up" link on the login screen. See the **Public registration** section below if you want to disable that and keep your instance closed to additional users.
 
@@ -123,6 +125,10 @@ If you're exposing Zest to your local network or the internet, place it behind a
 When a new version of Zest is released, update your instance with:
 
 ```bash
+# Published image
+docker compose pull && docker compose up -d
+
+# Built from source
 cd myzest
 git pull
 docker compose down && docker compose up -d --build
@@ -141,7 +147,7 @@ docker compose down && docker compose up -d --build
 
 Before a big update, a one-click full backup gives you peace of mind:
 
-1. Open Zest, go to **Settings → Backups**.
+1. Open Zest as the admin, go to **Settings → Backups**.
 2. Click **"Export full backup"**. You get a ZIP with the database + all images.
 3. Save it somewhere outside the Docker host (cloud, NAS, USB).
 
@@ -154,7 +160,7 @@ If you prefer to update on your own schedule instead of tracking `main`, check o
 ```bash
 cd myzest
 git fetch --tags
-git checkout v2.1.3
+git checkout v2.2.0
 docker compose down && docker compose up -d --build
 ```
 
@@ -168,11 +174,13 @@ docker compose down && docker compose up -d --build
 
 #### How do I know a new version is out?
 
-The running app reports its version at `/api/version`. The frontend remembers the version your browser last saw. The next time you open Zest after an update, the bottom-right of `/app` shows an orange banner saying:
+When the **admin** opens `/app`, the server compares its own version (`/api/version`) with the latest release published on GitHub and, if there is a newer one, shows an orange banner in the bottom-right:
 
-> **🍊 New version available (vX.Y.Z) — [Reload]**
+> **🍊 Zest vX.Y.Z is available (you are on vA.B.C)** — [Release notes] [How to update] [Later]
 
-Clicking **Reload** refreshes the page so your browser picks up the new client assets, and the banner stops appearing until the next update. There is no automatic check against GitHub or any external service — Zest never phones home; the comparison is entirely between your running container and your local browser cache.
+**Later** hides it for 24 hours. Regular users never see it.
+
+What leaves your server: one request from the container to `api.github.com` (the public "latest release" endpoint of this repository), cached for one hour. No data about you or your instance is sent. If GitHub can't be reached, nothing is shown.
 
 ---
 
@@ -183,8 +191,9 @@ When you first log in, Zest shows a brief onboarding experience:
 1. **Welcome** — Introduction to Zest's philosophy
 2. **Your recipes, your story** — How to create or import your first recipe
 3. **Memories** — What makes Zest different: connecting photos and moments to recipes
+4. **The examples** — What the example recipes are for, and a shortcut to save your first own recipe
 
-You can skip the onboarding at any time, or click **"Create my first memory"** to jump right in.
+You can skip the onboarding at any time. Until you have a recipe of your own, the recipe list also shows a small "Save your first recipe" card with shortcuts to import from a URL or create one.
 
 ### The Dashboard
 
@@ -519,9 +528,17 @@ Access settings by clicking your avatar or the gear icon in the sidebar.
 - View, rename, or delete categories
 - View, rename, change color, or delete tags
 
+### Language
+
+**Settings → Language** lists every language installed in `app/static/locales/` (English and Spanish out of the box). The choice is saved in your browser. On the first visit Zest picks the browser's language if it is available (a regional variant such as `es-MX` uses `es`), otherwise English.
+
+Anything not yet translated in a language falls back to English. To add a language, see the README → **Translations / Contributing a language**.
+
 ---
 
 ## 15. Backups & Data
+
+> **Admin only.** Automatic backups, full exports and full imports act on the whole instance — every user's data — so only the admin sees and can use them (from v2.2.0; the server enforces it too). Every user can export and import **their own** recipes as JSON.
 
 ### Automatic Backups
 
@@ -546,7 +563,7 @@ Backups are stored in the `./data/backups/` directory on your host machine.
 
 > **Safety net:** Both Database Import and the in-app Restore button automatically create a snapshot of the current state right before overwriting. The snapshot lands in `data/backups/` (look for the most recent file with the timestamp of the moment you triggered the restore). If you ever import the wrong backup, you can recover from that snapshot.
 
-> **Heads up:** if you used the example seed (the 12 recipes the first user receives) and you import a backup that does NOT contain them, those examples will be gone after the import. The auto-snapshot still has them — you can restore the snapshot if you change your mind.
+> **Heads up:** if you used the example seed (the example recipes the first user receives) and you import a backup that does NOT contain them, those examples will be gone after the import. The auto-snapshot still has them — you can restore the snapshot if you change your mind.
 
 ### Migration Between Servers
 
@@ -611,7 +628,7 @@ If you ever see startup errors mentioning the schema, share the log (above) when
 
 ### HEIC photos not working
 
-HEIC support requires the `pillow-heif` package, which is included in the default Docker image. If you're running Zest outside Docker, install it separately:
+HEIC support requires the `pillow-heif` package, which is included in the default Docker image. From v2.2.0 HEIC files are accepted even when the browser doesn't label them as images (common when uploading a `.heic` copied from the phone to a computer), and the date and place of a memory are read from HEIC photos too. If you're running Zest outside Docker, install it separately:
 
 ```bash
 pip install pillow-heif

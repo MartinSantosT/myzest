@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 // --- Load Configuration ---
 export async function loadBackupConfig() {
@@ -26,7 +27,7 @@ export async function loadBackupConfig() {
             statusEl.innerHTML = `${icon} Last backup: <strong>${dateStr}</strong> (${config.last_backup_size})`;
             statusEl.classList.remove('hidden');
         } else {
-            statusEl.innerHTML = '⚪ No backups yet';
+            statusEl.innerHTML = `⚪ ${T('backup.noBackupsYet')}`;
             statusEl.classList.remove('hidden');
         }
 
@@ -92,7 +93,7 @@ export async function saveBackupConfig() {
 export async function backupNow() {
     const btn = document.getElementById('backupNowBtn');
     const original = btn.innerHTML;
-    btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Creating backup...';
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('backup.creating')}`;
     btn.disabled = true;
 
     try {
@@ -126,7 +127,7 @@ async function loadBackupList() {
 
         const container = document.getElementById('backupList');
         if (backups.length === 0) {
-            container.innerHTML = '<p class="text-sm text-gray-400 italic">No backups saved</p>';
+            container.innerHTML = `<p class="text-sm text-gray-400 italic">${T('backup.noBackupsSaved')}</p>`;
             return;
         }
 

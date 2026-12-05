@@ -4,12 +4,13 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 export function populateTagFilter() {
     const select = document.getElementById('tagFilter');
     if (!select) return;
 
-    select.innerHTML = '<option value="">All Tags</option>';
+    select.innerHTML = `<option value="">${T('filter.allTags')}</option>`;
 
     if (state.allTags && state.allTags.length > 0) {
         state.allTags.forEach(tag => {
@@ -26,7 +27,7 @@ export function populateTagsContainer() {
     if (!container) return;
 
     if (state.allTags.length === 0) {
-        container.innerHTML = '<span class="text-xs text-gray-400">No tags. Create a new one.</span>';
+        container.innerHTML = `<span class="text-xs text-gray-400">${T('common.noTagsAvailable')}</span>`;
         return;
     }
 
@@ -61,7 +62,7 @@ export function updateSelectedTagsDisplay() {
     if (!container) return;
 
     if (state.selectedTags.length === 0) {
-        container.innerHTML = '<span class="text-xs text-gray-400">Select or create tags...</span>';
+        container.innerHTML = `<span class="text-xs text-gray-400">${T('recipe.selectTags')}</span>`;
         return;
     }
 
@@ -92,7 +93,7 @@ export async function createNewTag() {
     const color = colorSelect.value;
 
     if (!name) {
-        alert('Please enter a name for the tag');
+        alert(T('common.enterTagName'));
         return;
     }
 
@@ -117,13 +118,13 @@ export async function createNewTag() {
             nameInput.value = '';
             colorSelect.value = '#f97316';
 
-            alert(`✓ Tag "${name}" created`);
+            alert(T('common.tagCreated').replace('{name}', name));
         } else {
-            alert('Error creating tag');
+            alert(T('common.error'));
         }
     } catch (e) {
         console.error(e);
-        alert('Connection error');
+        alert(T('common.connectionError'));
     }
 }
 
@@ -138,6 +139,7 @@ export function clearSelectedTags() {
 }
 
 // --- Window Exposure ---
+window.populateTagFilter = populateTagFilter;
 window.toggleTag = toggleTag;
 window.createNewTag = createNewTag;
 window.clearSelectedTags = clearSelectedTags;

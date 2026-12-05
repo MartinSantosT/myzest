@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 export function shareCurrentCookbook() {
     if (!state.currentCookbook) return;
@@ -77,7 +78,7 @@ export async function generateShareLink() {
     const cookbookId = parseInt(document.getElementById('shareModal').dataset.cookbookId);
     const btn = document.getElementById('btnGenerateLink');
     btn.disabled = true;
-    btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Generating...';
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('share.generating')}`;
 
     try {
         const res = await authFetch(`${state.API_URL}/share/`, {
@@ -145,7 +146,7 @@ export async function downloadCookbookPDF() {
     const cookbookId = parseInt(document.getElementById('shareModal').dataset.cookbookId);
     const btn = document.getElementById('btnDownloadPDF');
     btn.disabled = true;
-    btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Generating PDF...';
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('share.generatingPdf')}`;
 
     try {
         const res = await authFetch(`${state.API_URL}/cookbooks/${cookbookId}/pdf`);

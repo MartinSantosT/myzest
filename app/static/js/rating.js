@@ -2,6 +2,8 @@
 // RATING.JS — Star Rating Functions
 // ============================================
 
+import { T } from './i18n.js';
+
 export function setRating(rating) {
     document.getElementById('inputRating').value = rating;
 
@@ -16,7 +18,7 @@ export function setRating(rating) {
         }
     });
 
-    const texts = ['No rating', '⭐ Poor', '⭐⭐ Fair', '⭐⭐⭐ Good', '⭐⭐⭐⭐ Very good', '⭐⭐⭐⭐⭐ Excellent'];
+    const texts = [T('rating.none'), `⭐ ${T('rating.1')}`, `⭐⭐ ${T('rating.2')}`, `⭐⭐⭐ ${T('rating.3')}`, `⭐⭐⭐⭐ ${T('rating.4')}`, `⭐⭐⭐⭐⭐ ${T('rating.5')}`];
     document.getElementById('ratingText').textContent = texts[rating];
 }
 
@@ -32,7 +34,7 @@ export function displayRating(rating) {
         }
     });
 
-    const texts = ['No rating', '⭐ Poor', '⭐⭐ Fair', '⭐⭐⭐ Good', '⭐⭐⭐⭐ Very good', '⭐⭐⭐⭐⭐ Excellent'];
+    const texts = [T('rating.none'), `⭐ ${T('rating.1')}`, `⭐⭐ ${T('rating.2')}`, `⭐⭐⭐ ${T('rating.3')}`, `⭐⭐⭐⭐ ${T('rating.4')}`, `⭐⭐⭐⭐⭐ ${T('rating.5')}`];
     document.getElementById('ratingText').textContent = texts[rating];
 }
 

@@ -4,12 +4,13 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 export async function exportDatabase() {
     try {
         const btn = (window.event || {}).target?.closest('button') || document.activeElement;
         const originalHTML = btn.innerHTML;
-        btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Exporting...';
+        btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('export.exporting')}`;
         btn.disabled = true;
 
         const response = await authFetch(`${state.API_URL}/export/database`);
@@ -27,7 +28,7 @@ export async function exportDatabase() {
 
         btn.innerHTML = originalHTML;
         btn.disabled = false;
-        alert('✅ Database and images exported successfully');
+        alert(`✅ ${T('export.success')}`);
     } catch (e) {
         console.error(e);
         alert('❌ Export error: ' + e.message);
@@ -39,7 +40,7 @@ export async function exportJSON() {
     try {
         const btn = (window.event || {}).target?.closest('button') || document.activeElement;
         const originalHTML = btn.innerHTML;
-        btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Exporting...';
+        btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('export.exporting')}`;
         btn.disabled = true;
 
         const response = await authFetch(`${state.API_URL}/export/recipes`);
@@ -144,7 +145,7 @@ export async function importJSON(input) {
         });
 
         progressBar.style.width = '70%';
-        progressText.textContent = 'Importing recipes...';
+        progressText.textContent = T('import.importingRecipes');
 
         if (!response.ok) {
             const error = await response.json();

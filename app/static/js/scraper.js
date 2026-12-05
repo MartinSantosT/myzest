@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { authFetch, authHeaders } from './api.js';
+import { T } from './i18n.js';
 
 // --- Scraper state ---
 let scrapedData = null;   // holds the preview data from the backend
@@ -23,7 +24,7 @@ export async function scrapeFromUrl() {
 
     // Validate URL-ish
     if (!url.match(/^https?:\/\/.+\..+/i) && !url.match(/^.+\..+/i)) {
-        showScraperError('Please enter a valid URL (e.g., https://www.example.com/recipe)');
+        showScraperError(T('scraper.validUrl'));
         return;
     }
 
@@ -31,7 +32,7 @@ export async function scrapeFromUrl() {
     hideAllScraperStates();
     document.getElementById('scraperLoading').classList.remove('hidden');
     document.getElementById('scraperBtn').disabled = true;
-    document.getElementById('scraperBtn').innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Searching...';
+    document.getElementById('scraperBtn').innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('scraper.searching')}`;
 
     try {
         const resp = await authFetch(`${state.API_URL}/recipes/scrape`, {
@@ -144,7 +145,7 @@ export async function importScrapedRecipe() {
 
     const btn = document.getElementById('scraperImportBtn');
     btn.disabled = true;
-    btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Importing...';
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('scraper.importing')}`;
 
     try {
         // Get user-edited values from the preview fields

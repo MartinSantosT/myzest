@@ -1,10 +1,20 @@
 """
-Zest — Example Data Seeder
-Seeds 12 recipes, 4 memories, 1 cookbook with bundled photos.
+Zest — Example Data Seeder (Bilingual EN/ES)
+Seeds 4 representative recipes, 2 memories, 1 cookbook with bundled photos.
 Called on first user registration or by demo-server seed script.
 
+The 4 examples are curated to model good organization (categories + tags):
+  1. Grandma's Sunday Pasta — emotional family main dish
+  2. Morning Banana Pancakes — quick (<30 min), kid-friendly
+  3. Chocolate Lava Cake — dessert
+  4. Homemade Guacamole — quick Mexican appetizer (variety)
+(S72-M, decisión Martin: bajar de 12 → 4. Nota: no hay foto de bebida en el
+seed actual, por eso la 4ta es una botana mexicana en vez de una bebida.)
+
 Photos are bundled in app/static/seed/ and copied to app/static/uploads/ on seed.
-All data is tagged with "Example" tag and is_example=True for easy cleanup.
+All data is tagged with "Example"/"Ejemplo" tag and is_example=True for easy cleanup.
+
+The `lang` parameter determines which language the seed data is created in.
 """
 
 import os
@@ -52,431 +62,369 @@ def copy_seed_photo(filename):
 
 
 # ============================================================
-# DATA DEFINITIONS
+# BILINGUAL DATA DEFINITIONS
 # ============================================================
 
-SEED_CATEGORIES = [
-    "Breakfast", "Lunch", "Dinner", "Desserts", "Appetizers",
-    "Soups", "Salads", "Pasta", "Seafood", "Vegetarian",
-    "Mexican", "Italian", "Asian", "Baking", "Quick Meals"
-]
+SEED_CATEGORIES = {
+    "en": [
+        "Breakfast", "Lunch", "Dinner", "Desserts", "Appetizers",
+        "Soups", "Salads", "Pasta", "Seafood", "Vegetarian",
+        "Mexican", "Italian", "Asian", "Baking", "Quick Meals"
+    ],
+    "es": [
+        "Desayuno", "Comida", "Cena", "Postres", "Entradas",
+        "Sopas", "Ensaladas", "Pastas", "Mariscos", "Vegetariano",
+        "Mexicana", "Italiana", "Asiática", "Repostería", "Comida Rápida"
+    ],
+}
 
-SEED_TAGS = [
-    ("Family Favorite", "#f97316"),
-    ("Quick & Easy", "#22c55e"),
-    ("Weekend Special", "#8b5cf6"),
-    ("Comfort Food", "#ef4444"),
-    ("Healthy", "#06b6d4"),
-    ("Party", "#ec4899"),
-    ("Holiday", "#eab308"),
-    ("Kid Friendly", "#3b82f6"),
-]
+SEED_TAGS = {
+    "en": [
+        ("Family Favorite", "#f97316"),
+        ("Quick & Easy", "#22c55e"),
+        ("Weekend Special", "#8b5cf6"),
+        ("Comfort Food", "#ef4444"),
+        ("Healthy", "#06b6d4"),
+        ("Party", "#ec4899"),
+        ("Holiday", "#eab308"),
+        ("Kid Friendly", "#3b82f6"),
+    ],
+    "es": [
+        ("Favorito Familiar", "#f97316"),
+        ("Rápido y Fácil", "#22c55e"),
+        ("Especial de Fin de Semana", "#8b5cf6"),
+        ("Comida Reconfortante", "#ef4444"),
+        ("Saludable", "#06b6d4"),
+        ("Para Fiestas", "#ec4899"),
+        ("Festivo", "#eab308"),
+        ("Para Niños", "#3b82f6"),
+    ],
+}
 
-EXAMPLE_TAG = ("Example", "#a78bfa")  # Distinctive purple
+EXAMPLE_TAG = {
+    "en": ("Example", "#a78bfa"),
+    "es": ("Ejemplo", "#a78bfa"),
+}
 
-SEED_RECIPES = [
-    {
-        "title": "Grandma's Sunday Pasta",
-        "description": "The recipe that started it all. Every Sunday, grandma would fill the house with the aroma of slow-cooked tomato sauce. This is that recipe, exactly as she made it.",
-        "prep_time": 20, "cook_time": 120, "servings": 6, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_pasta.jpg",
-        "categories": ["Dinner", "Italian", "Pasta"],
-        "tags": ["Family Favorite", "Comfort Food", "Weekend Special"],
-        "ingredients": [
-            ("2", "lbs", "San Marzano tomatoes", "canned, crushed"),
-            ("1", "lb", "spaghetti", ""),
-            ("4", "cloves", "garlic", "minced"),
-            ("1", "large", "onion", "diced"),
-            ("1/4", "cup", "olive oil", "extra virgin"),
-            ("1", "bunch", "fresh basil", ""),
-            ("1", "tsp", "sugar", "to balance acidity"),
-            ("", "", "salt and pepper", "to taste"),
-            ("1", "cup", "Parmigiano-Reggiano", "freshly grated"),
-        ],
-        "steps": [
-            "Heat olive oil in a large heavy-bottomed pot over medium heat. Add diced onion and cook until translucent, about 5 minutes.",
-            "Add minced garlic and cook for 1 minute until fragrant. Don't let it burn.",
-            "Pour in the crushed San Marzano tomatoes. Add sugar, salt, and pepper. Stir well.",
-            "Bring to a gentle simmer, then reduce heat to low. Cover partially and let it cook for 2 hours, stirring occasionally. This slow cooking is the secret — don't rush it.",
-            "In the last 15 minutes, cook spaghetti in salted boiling water until al dente. Reserve 1 cup of pasta water before draining.",
-            "Tear fresh basil leaves and add to the sauce. Toss pasta with sauce, adding pasta water as needed for silkiness.",
-            "Serve with freshly grated Parmigiano-Reggiano. Close your eyes. You're at grandma's table again."
-        ]
-    },
-    {
-        "title": "Morning Banana Pancakes",
-        "description": "Fluffy pancakes that became our Saturday morning tradition. The kids wake up to the smell and come running downstairs still in pajamas.",
-        "prep_time": 10, "cook_time": 15, "servings": 4, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_pancakes.jpg",
-        "categories": ["Breakfast"],
-        "tags": ["Family Favorite", "Quick & Easy", "Kid Friendly"],
-        "ingredients": [
-            ("2", "cups", "all-purpose flour", ""),
-            ("2", "large", "ripe bananas", "mashed"),
-            ("2", "", "eggs", ""),
-            ("1", "cup", "milk", ""),
-            ("2", "tbsp", "butter", "melted"),
-            ("2", "tbsp", "maple syrup", "plus more for serving"),
-            ("2", "tsp", "baking powder", ""),
-            ("1", "pinch", "cinnamon", ""),
-            ("1", "pinch", "salt", ""),
-        ],
-        "steps": [
-            "In a large bowl, mash the bananas until smooth. Add eggs, milk, melted butter, and maple syrup. Whisk together.",
-            "In a separate bowl, combine flour, baking powder, cinnamon, and salt.",
-            "Pour wet ingredients into dry ingredients. Stir until just combined — lumps are okay! Overmixing makes tough pancakes.",
-            "Heat a non-stick pan or griddle over medium heat. Lightly butter the surface.",
-            "Pour 1/4 cup batter per pancake. Cook until bubbles form on the surface, about 2 minutes. Flip and cook 1 more minute.",
-            "Serve stacked with fresh banana slices and a generous drizzle of maple syrup."
-        ]
-    },
-    {
-        "title": "Thai Green Curry",
-        "description": "Our go-to weeknight dinner when we want something warm, fragrant, and satisfying. Ready in 30 minutes but tastes like it took hours.",
-        "prep_time": 10, "cook_time": 20, "servings": 4, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_thai_curry.jpg",
-        "categories": ["Dinner", "Asian", "Quick Meals"],
-        "tags": ["Quick & Easy", "Healthy"],
-        "ingredients": [
-            ("2", "tbsp", "green curry paste", ""),
-            ("1", "can", "coconut milk", "400ml, full fat"),
-            ("1", "lb", "chicken breast", "sliced thin"),
-            ("1", "cup", "bamboo shoots", ""),
-            ("1", "cup", "Thai basil leaves", ""),
-            ("2", "tbsp", "fish sauce", ""),
-            ("1", "tbsp", "palm sugar", "or brown sugar"),
-            ("4", "", "kaffir lime leaves", "torn"),
-            ("1", "cup", "jasmine rice", "cooked, for serving"),
-        ],
-        "steps": [
-            "Heat a splash of coconut cream (the thick part from the top of the can) in a wok over high heat.",
-            "Add green curry paste and fry for 1 minute until fragrant.",
-            "Add sliced chicken and stir-fry for 3 minutes until sealed on the outside.",
-            "Pour in the remaining coconut milk. Add bamboo shoots, fish sauce, palm sugar, and torn kaffir lime leaves.",
-            "Simmer for 15 minutes until chicken is cooked through and sauce has thickened slightly.",
-            "Remove from heat. Stir in Thai basil leaves — the residual heat will wilt them perfectly.",
-            "Serve over steamed jasmine rice."
-        ]
-    },
-    {
-        "title": "Classic Margherita Pizza",
-        "description": "We made this the night we bought our pizza stone. The dough is simple, the toppings are minimal, and the result is pure magic.",
-        "prep_time": 90, "cook_time": 12, "servings": 2, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_pizza.jpg",
-        "categories": ["Dinner", "Italian"],
-        "tags": ["Weekend Special", "Family Favorite"],
-        "ingredients": [
-            ("2.5", "cups", "bread flour", "tipo 00 if available"),
-            ("1", "cup", "warm water", "110°F / 43°C"),
-            ("1", "packet", "active dry yeast", "2.25 tsp"),
-            ("1", "tsp", "sugar", ""),
-            ("1", "tsp", "salt", ""),
-            ("2", "tbsp", "olive oil", ""),
-            ("1", "cup", "San Marzano tomato sauce", "crushed, seasoned"),
-            ("8", "oz", "fresh mozzarella", "sliced"),
-            ("", "", "fresh basil leaves", ""),
-        ],
-        "steps": [
-            "Dissolve sugar and yeast in warm water. Let sit for 5 minutes until foamy.",
-            "In a large bowl, combine flour and salt. Add yeast mixture and olive oil. Mix until a shaggy dough forms.",
-            "Knead on a floured surface for 8-10 minutes until smooth and elastic. The dough should bounce back when poked.",
-            "Place in an oiled bowl, cover with a damp towel, and let rise for 1 hour until doubled.",
-            "Preheat oven to 500°F (260°C) with pizza stone inside for at least 30 minutes.",
-            "Punch down dough and stretch into a 12-inch circle on a floured peel. Don't use a rolling pin — stretch with your hands.",
-            "Spread thin layer of tomato sauce, leaving 1-inch border. Add mozzarella slices.",
-            "Slide onto hot pizza stone. Bake 10-12 minutes until crust is golden and cheese is bubbling.",
-            "Remove, add fresh basil leaves, drizzle with olive oil, and let rest 2 minutes before cutting."
-        ]
-    },
-    {
-        "title": "Honey Garlic Salmon",
-        "description": "Restaurant-quality salmon in 20 minutes. The glaze caramelizes beautifully and makes the whole kitchen smell incredible.",
-        "prep_time": 5, "cook_time": 15, "servings": 2, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_salmon.jpg",
-        "categories": ["Dinner", "Seafood", "Quick Meals"],
-        "tags": ["Quick & Easy", "Healthy"],
-        "ingredients": [
-            ("2", "", "salmon fillets", "6oz each, skin-on"),
-            ("3", "tbsp", "honey", ""),
-            ("2", "tbsp", "soy sauce", ""),
-            ("3", "cloves", "garlic", "minced"),
-            ("1", "tbsp", "butter", ""),
-            ("1", "tbsp", "olive oil", ""),
-            ("1", "", "lemon", "juiced"),
-            ("", "", "salt and pepper", "to taste"),
-        ],
-        "steps": [
-            "Pat salmon dry with paper towels. Season with salt and pepper.",
-            "Mix honey, soy sauce, minced garlic, and lemon juice in a small bowl.",
-            "Heat olive oil in an oven-safe skillet over medium-high heat.",
-            "Place salmon skin-side up and sear for 3 minutes until golden.",
-            "Flip salmon. Pour honey garlic mixture around the fish. Add butter.",
-            "Transfer skillet to a preheated 400°F (200°C) oven. Bake 8-10 minutes.",
-            "Spoon the caramelized glaze over the salmon before serving. Pair with steamed broccoli or rice."
-        ]
-    },
-    {
-        "title": "Chocolate Lava Cake",
-        "description": "The dessert that never fails to impress. Break the crust with a spoon and watch the warm chocolate flow out. Pure drama on a plate.",
-        "prep_time": 15, "cook_time": 14, "servings": 4, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_lava_cake.jpg",
-        "categories": ["Desserts", "Baking"],
-        "tags": ["Weekend Special", "Party"],
-        "ingredients": [
-            ("6", "oz", "dark chocolate", "70% cacao, chopped"),
-            ("1/2", "cup", "unsalted butter", ""),
-            ("2", "", "whole eggs", ""),
-            ("2", "", "egg yolks", ""),
-            ("1/4", "cup", "sugar", ""),
-            ("2", "tbsp", "all-purpose flour", ""),
-            ("1", "pinch", "salt", ""),
-            ("", "", "powdered sugar", "for dusting"),
-            ("", "", "vanilla ice cream", "for serving"),
-        ],
-        "steps": [
-            "Preheat oven to 425°F (220°C). Butter and flour 4 ramekins generously.",
-            "Melt chocolate and butter together in a double boiler or microwave (30-second intervals). Stir until smooth.",
-            "In a separate bowl, whisk eggs, egg yolks, and sugar until thick and pale, about 2 minutes.",
-            "Fold the chocolate mixture into the egg mixture. Gently fold in flour and salt.",
-            "Divide batter among prepared ramekins. You can refrigerate them up to 8 hours before baking — perfect for dinner parties.",
-            "Bake for exactly 12-14 minutes. The edges should be firm but the center should jiggle slightly.",
-            "Let cool for 1 minute, then invert onto plates. Tap gently and lift ramekin. Dust with powdered sugar.",
-            "Serve immediately with vanilla ice cream. The contrast of warm chocolate and cold ice cream is everything."
-        ]
-    },
-    {
-        "title": "Greek Salad",
-        "description": "Summer in a bowl. No cooking required, no tricks — just the freshest ingredients you can find, dressed simply.",
-        "prep_time": 15, "cook_time": 0, "servings": 4, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_greek_salad.jpg",
-        "categories": ["Lunch", "Salads", "Vegetarian"],
-        "tags": ["Quick & Easy", "Healthy"],
-        "ingredients": [
-            ("4", "large", "ripe tomatoes", "cut into wedges"),
-            ("1", "large", "cucumber", "sliced into half moons"),
-            ("1", "", "red onion", "thinly sliced"),
-            ("1", "cup", "Kalamata olives", ""),
-            ("7", "oz", "feta cheese", "block, not crumbled"),
-            ("1", "", "green bell pepper", "sliced into rings"),
-            ("3", "tbsp", "extra virgin olive oil", "the best you have"),
-            ("1", "tbsp", "red wine vinegar", ""),
-            ("1", "tsp", "dried oregano", ""),
-        ],
-        "steps": [
-            "Cut tomatoes into wedges, cucumber into half moons, and red onion into thin slices.",
-            "Arrange vegetables on a large plate — don't toss them in a bowl, spread them out like they do in Greece.",
-            "Scatter Kalamata olives and green pepper rings over the vegetables.",
-            "Place the entire block of feta cheese on top. Yes, the whole block. That's how it's done.",
-            "Drizzle generously with extra virgin olive oil and a splash of red wine vinegar.",
-            "Sprinkle dried oregano on the feta. Season with a little salt (careful — feta and olives are already salty).",
-            "Serve with crusty bread to soak up the juices at the bottom. That's the best part."
-        ]
-    },
-    {
-        "title": "Chicken Tortilla Soup",
-        "description": "This soup has been our cold-weather comfort since the first year we moved north. Smoky, warm, and deeply satisfying with every crunchy tortilla strip on top.",
-        "prep_time": 15, "cook_time": 30, "servings": 6, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_tortilla_soup.jpg",
-        "categories": ["Soups", "Mexican", "Dinner"],
-        "tags": ["Comfort Food", "Family Favorite"],
-        "ingredients": [
-            ("2", "lbs", "chicken breast", ""),
-            ("1", "can", "fire-roasted tomatoes", "14oz"),
-            ("1", "can", "black beans", "drained and rinsed"),
-            ("1", "cup", "corn kernels", "frozen is fine"),
-            ("4", "cups", "chicken broth", ""),
-            ("1", "", "onion", "diced"),
-            ("3", "cloves", "garlic", "minced"),
-            ("1", "tbsp", "cumin", ""),
-            ("1", "tsp", "chili powder", ""),
-            ("", "", "tortilla strips", "for topping"),
-            ("", "", "avocado, lime, cilantro", "for serving"),
-        ],
-        "steps": [
-            "Heat oil in a large pot over medium heat. Cook onion and garlic until fragrant, about 3 minutes.",
-            "Add cumin and chili powder. Stir for 30 seconds until spices bloom.",
-            "Add chicken breasts, fire-roasted tomatoes, black beans, corn, and chicken broth. Bring to a boil.",
-            "Reduce heat and simmer for 25 minutes until chicken is cooked through.",
-            "Remove chicken, shred with two forks, and return to the pot. Stir well.",
-            "Ladle into bowls. Top with crispy tortilla strips, diced avocado, a squeeze of lime, and fresh cilantro.",
-            "Serve with warm tortillas on the side."
-        ]
-    },
-    {
-        "title": "Garlic Butter Shrimp Scampi",
-        "description": "10-minute dinner that looks and tastes like a special occasion. The garlic butter sauce is dangerously good — you'll want to drink it.",
-        "prep_time": 5, "cook_time": 8, "servings": 2, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_shrimp_scampi.jpg",
-        "categories": ["Dinner", "Seafood", "Quick Meals"],
-        "tags": ["Quick & Easy", "Party"],
-        "ingredients": [
-            ("1", "lb", "large shrimp", "peeled and deveined"),
-            ("4", "tbsp", "butter", ""),
-            ("5", "cloves", "garlic", "sliced thin"),
-            ("1/2", "cup", "dry white wine", ""),
-            ("1", "", "lemon", "juiced"),
-            ("1/4", "tsp", "red pepper flakes", ""),
-            ("8", "oz", "angel hair pasta", "cooked"),
-            ("", "", "fresh parsley", "chopped"),
-        ],
-        "steps": [
-            "Cook angel hair pasta according to package. Reserve 1/2 cup pasta water. Drain.",
-            "In a large skillet, melt butter over medium-high heat. Add sliced garlic and red pepper flakes. Cook 1 minute.",
-            "Add shrimp in a single layer. Cook 2 minutes per side until pink and curled.",
-            "Pour in white wine and lemon juice. Let it bubble for 2 minutes to reduce slightly.",
-            "Toss in the cooked pasta. Add pasta water as needed for a silky sauce.",
-            "Finish with chopped parsley and an extra squeeze of lemon. Serve immediately."
-        ]
-    },
-    {
-        "title": "Homemade Guacamole",
-        "description": "The recipe we make every game day, every party, every 'we need a snack' moment. Simple, fresh, and always gone in minutes.",
-        "prep_time": 10, "cook_time": 0, "servings": 4, "rating": 5,
-        "is_favorite": True,
-        "photo": "seed_recipe_guacamole.jpg",
-        "categories": ["Appetizers", "Mexican"],
-        "tags": ["Quick & Easy", "Party", "Kid Friendly"],
-        "ingredients": [
-            ("3", "large", "ripe avocados", ""),
-            ("1", "", "lime", "juiced"),
-            ("1/2", "", "red onion", "finely diced"),
-            ("1", "", "jalapeño", "seeded and minced"),
-            ("1/4", "cup", "fresh cilantro", "chopped"),
-            ("1", "", "Roma tomato", "diced, seeds removed"),
-            ("1/2", "tsp", "salt", ""),
-            ("1", "pinch", "cumin", ""),
-        ],
-        "steps": [
-            "Cut avocados in half, remove pits, and scoop flesh into a bowl.",
-            "Add lime juice immediately (prevents browning) and mash with a fork to desired consistency. We like it chunky.",
-            "Fold in diced red onion, minced jalapeño, cilantro, and tomato.",
-            "Season with salt and a pinch of cumin. Taste and adjust — it should be bright and slightly tangy.",
-            "Serve immediately with warm tortilla chips. Pro tip: press plastic wrap directly onto the surface to store leftovers (but there won't be any)."
-        ]
-    },
-    {
-        "title": "Roasted Butternut Squash Soup",
-        "description": "Velvety, warm, and deeply comforting. Roasting the squash first caramelizes the sugars and takes this from 'just soup' to something special.",
-        "prep_time": 15, "cook_time": 45, "servings": 4, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_squash_soup.jpg",
-        "categories": ["Soups", "Vegetarian"],
-        "tags": ["Healthy", "Comfort Food"],
-        "ingredients": [
-            ("1", "large", "butternut squash", "halved and seeded"),
-            ("1", "", "onion", "quartered"),
-            ("4", "cloves", "garlic", "whole, unpeeled"),
-            ("3", "cups", "vegetable broth", ""),
-            ("1/2", "cup", "heavy cream", ""),
-            ("2", "tbsp", "olive oil", ""),
-            ("1", "tsp", "nutmeg", "freshly grated"),
-            ("", "", "salt and pepper", "to taste"),
-            ("", "", "pepitas", "for garnish"),
-        ],
-        "steps": [
-            "Preheat oven to 400°F (200°C). Place squash halves cut-side up on a baking sheet with onion quarters and garlic cloves.",
-            "Drizzle with olive oil, season with salt and pepper. Roast for 40-45 minutes until squash is fork-tender and edges are caramelized.",
-            "Scoop roasted squash flesh into a pot. Squeeze garlic out of skins into the pot. Add roasted onion.",
-            "Pour in vegetable broth. Bring to a simmer.",
-            "Blend with an immersion blender until completely smooth. Stir in heavy cream and nutmeg.",
-            "Taste and adjust seasoning. Serve topped with a swirl of cream and toasted pepitas."
-        ]
-    },
-    {
-        "title": "Crispy Fish Tacos",
-        "description": "Beach day food, minus the beach. Crispy battered fish, crunchy slaw, creamy sauce — every bite is a mini vacation.",
-        "prep_time": 20, "cook_time": 10, "servings": 4, "rating": 4,
-        "is_favorite": False,
-        "photo": "seed_recipe_fish_tacos.jpg",
-        "categories": ["Dinner", "Mexican", "Seafood"],
-        "tags": ["Party", "Family Favorite"],
-        "ingredients": [
-            ("1", "lb", "white fish fillets", "cod or tilapia"),
-            ("1", "cup", "all-purpose flour", ""),
-            ("1", "cup", "beer", "light lager"),
-            ("1", "tsp", "paprika", ""),
-            ("8", "", "small flour tortillas", ""),
-            ("2", "cups", "shredded cabbage", ""),
-            ("1/2", "cup", "sour cream", ""),
-            ("2", "tbsp", "sriracha", ""),
-            ("1", "", "lime", "juiced"),
-            ("", "", "oil for frying", ""),
-        ],
-        "steps": [
-            "Mix flour, paprika, and a pinch of salt. Whisk in beer until batter is smooth and slightly thick.",
-            "Cut fish into strips about 1 inch wide.",
-            "Heat 2 inches of oil in a deep pan to 375°F (190°C).",
-            "Dip fish strips in batter, let excess drip off, and fry for 3-4 minutes until golden and crispy. Drain on paper towels.",
-            "Make the sauce: mix sour cream, sriracha, and lime juice.",
-            "Warm tortillas. Fill with crispy fish, shredded cabbage, and a drizzle of sriracha cream sauce.",
-            "Squeeze fresh lime over everything. Serve immediately."
-        ]
-    },
-]
+# --- Category name mapping (EN key → index) for recipe assignments ---
+# Recipes reference categories by index position
+_CAT_MAP = {
+    "Breakfast": 0, "Lunch": 1, "Dinner": 2, "Desserts": 3, "Appetizers": 4,
+    "Soups": 5, "Salads": 6, "Pasta": 7, "Seafood": 8, "Vegetarian": 9,
+    "Mexican": 10, "Italian": 11, "Asian": 12, "Baking": 13, "Quick Meals": 14,
+}
 
-SEED_MEMORIES = [
-    {
-        "title": "The Sunday That Started It All",
-        "description": "It was raining outside when I decided to try grandma's pasta recipe from that old notebook she left me. The sauce simmered for two hours while I read her handwritten notes in the margins. 'Don't rush the tomatoes,' she wrote. I didn't. And for those two hours, she was right there in the kitchen with me.",
-        "event_date": date(2025, 3, 15),
-        "location": "Home Kitchen, Portland",
-        "recipe_index": 0,
-        "photos": [
-            ("seed_memory_pasta_1.jpg", "Cooking together, just like she taught us"),
-            ("seed_memory_pasta_2.jpg", "Hands that know the recipe by heart"),
-        ],
-    },
-    {
-        "title": "Birthday Pizza Night",
-        "description": "For my birthday, instead of going to a restaurant, we stayed home and made pizzas from scratch. The kids got flour everywhere. The first pizza was a disaster — too much sauce, soggy middle. But the second one? Perfect. We ate it standing around the kitchen counter, straight from the cutting board, laughing about the flour explosion.",
-        "event_date": date(2025, 8, 22),
-        "location": "Home Kitchen, Portland",
-        "recipe_index": 3,
-        "photos": [
-            ("seed_memory_pizza_1.jpg", "The second pizza was the good one"),
-            ("seed_memory_pizza_2.jpg", "Flour everywhere — worth it"),
-        ],
-    },
-    {
-        "title": "Pancake Saturday Tradition",
-        "description": "Every Saturday morning for the past year, the kids wake up to banana pancakes. They know the routine now — Emma mashes the bananas, Lucas cracks the eggs (mostly successfully). It's not just breakfast. It's our thing. Years from now, when they're grown up, I hope they remember the smell of these pancakes on Saturday mornings.",
-        "event_date": date(2025, 11, 8),
-        "location": "Home Kitchen, Portland",
-        "recipe_index": 1,
-        "photos": [
-            ("seed_memory_pancakes_1.jpg", "Saturday mornings are for pancakes"),
-            ("seed_memory_pancakes_2.jpg", "The table is set, come and get it"),
-        ],
-    },
-    {
-        "title": "First Snow Soup",
-        "description": "The first snow of the season fell while the soup was simmering. We watched it through the kitchen window, holding warm mugs of tortilla soup. The crispy strips on top, the squeeze of lime, the steam rising — it felt like the kind of moment you only see in movies. But it was real, and it was ours.",
-        "event_date": date(2025, 12, 1),
-        "location": "Home Kitchen, Portland",
-        "recipe_index": 7,
-        "photos": [
-            ("seed_memory_soup_1.jpg", "Watching the snow from the kitchen window"),
-            ("seed_memory_soup_2.jpg", "Nothing beats a warm bowl on a cold day"),
-        ],
-    },
-]
+# --- Tag name mapping (EN key → index) for recipe assignments ---
+_TAG_MAP = {
+    "Family Favorite": 0, "Quick & Easy": 1, "Weekend Special": 2,
+    "Comfort Food": 3, "Healthy": 4, "Party": 5, "Holiday": 6, "Kid Friendly": 7,
+}
+
+
+# NOTE: the 4 recipes below are intentionally curated (1 emotional main,
+# 1 quick, 1 dessert, 1 Mexican appetizer). Memories reference recipes by
+# position, so recipe order here must stay in sync with SEED_MEMORIES /
+# SEED_COOKBOOK indices below.
+SEED_RECIPES = {
+    "en": [
+        {
+            "title": "Grandma's Sunday Pasta",
+            "description": "The recipe that started it all. Every Sunday, grandma would fill the house with the aroma of slow-cooked tomato sauce. This is that recipe, exactly as she made it.",
+            "prep_time": 20, "cook_time": 120, "servings": 6, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_pasta.jpg",
+            "cat_indices": [2, 11, 7],  # Dinner, Italian, Pasta
+            "tag_indices": [0, 3, 2],   # Family Favorite, Comfort Food, Weekend Special
+            "ingredients": [
+                ("2", "lbs", "San Marzano tomatoes", "canned, crushed"),
+                ("1", "lb", "spaghetti", ""),
+                ("4", "cloves", "garlic", "minced"),
+                ("1", "large", "onion", "diced"),
+                ("1/4", "cup", "olive oil", "extra virgin"),
+                ("1", "bunch", "fresh basil", ""),
+                ("1", "tsp", "sugar", "to balance acidity"),
+                ("", "", "salt and pepper", "to taste"),
+                ("1", "cup", "Parmigiano-Reggiano", "freshly grated"),
+            ],
+            "steps": [
+                "Heat olive oil in a large heavy-bottomed pot over medium heat. Add diced onion and cook until translucent, about 5 minutes.",
+                "Add minced garlic and cook for 1 minute until fragrant. Don't let it burn.",
+                "Pour in the crushed San Marzano tomatoes. Add sugar, salt, and pepper. Stir well.",
+                "Bring to a gentle simmer, then reduce heat to low. Cover partially and let it cook for 2 hours, stirring occasionally. This slow cooking is the secret — don't rush it.",
+                "In the last 15 minutes, cook spaghetti in salted boiling water until al dente. Reserve 1 cup of pasta water before draining.",
+                "Tear fresh basil leaves and add to the sauce. Toss pasta with sauce, adding pasta water as needed for silkiness.",
+                "Serve with freshly grated Parmigiano-Reggiano. Close your eyes. You're at grandma's table again."
+            ]
+        },
+        {
+            "title": "Morning Banana Pancakes",
+            "description": "Fluffy pancakes that became our Saturday morning tradition. The kids wake up to the smell and come running downstairs still in pajamas.",
+            "prep_time": 10, "cook_time": 15, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_pancakes.jpg",
+            "cat_indices": [0],       # Breakfast
+            "tag_indices": [0, 1, 7], # Family Favorite, Quick & Easy, Kid Friendly
+            "ingredients": [
+                ("2", "cups", "all-purpose flour", ""),
+                ("2", "large", "ripe bananas", "mashed"),
+                ("2", "", "eggs", ""),
+                ("1", "cup", "milk", ""),
+                ("2", "tbsp", "butter", "melted"),
+                ("2", "tbsp", "maple syrup", "plus more for serving"),
+                ("2", "tsp", "baking powder", ""),
+                ("1", "pinch", "cinnamon", ""),
+                ("1", "pinch", "salt", ""),
+            ],
+            "steps": [
+                "In a large bowl, mash the bananas until smooth. Add eggs, milk, melted butter, and maple syrup. Whisk together.",
+                "In a separate bowl, combine flour, baking powder, cinnamon, and salt.",
+                "Pour wet ingredients into dry ingredients. Stir until just combined — lumps are okay! Overmixing makes tough pancakes.",
+                "Heat a non-stick pan or griddle over medium heat. Lightly butter the surface.",
+                "Pour 1/4 cup batter per pancake. Cook until bubbles form on the surface, about 2 minutes. Flip and cook 1 more minute.",
+                "Serve stacked with fresh banana slices and a generous drizzle of maple syrup."
+            ]
+        },
+        {
+            "title": "Chocolate Lava Cake",
+            "description": "The dessert that never fails to impress. Break the crust with a spoon and watch the warm chocolate flow out. Pure drama on a plate.",
+            "prep_time": 15, "cook_time": 14, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_lava_cake.jpg",
+            "cat_indices": [3, 13],  # Desserts, Baking
+            "tag_indices": [2, 5],   # Weekend Special, Party
+            "ingredients": [
+                ("6", "oz", "dark chocolate", "70% cacao, chopped"),
+                ("1/2", "cup", "unsalted butter", ""),
+                ("2", "", "whole eggs", ""),
+                ("2", "", "egg yolks", ""),
+                ("1/4", "cup", "sugar", ""),
+                ("2", "tbsp", "all-purpose flour", ""),
+                ("1", "pinch", "salt", ""),
+                ("", "", "powdered sugar", "for dusting"),
+                ("", "", "vanilla ice cream", "for serving"),
+            ],
+            "steps": [
+                "Preheat oven to 425°F (220°C). Butter and flour 4 ramekins generously.",
+                "Melt chocolate and butter together in a double boiler or microwave (30-second intervals). Stir until smooth.",
+                "In a separate bowl, whisk eggs, egg yolks, and sugar until thick and pale, about 2 minutes.",
+                "Fold the chocolate mixture into the egg mixture. Gently fold in flour and salt.",
+                "Divide batter among prepared ramekins. You can refrigerate them up to 8 hours before baking — perfect for dinner parties.",
+                "Bake for exactly 12-14 minutes. The edges should be firm but the center should jiggle slightly.",
+                "Let cool for 1 minute, then invert onto plates. Tap gently and lift ramekin. Dust with powdered sugar.",
+                "Serve immediately with vanilla ice cream. The contrast of warm chocolate and cold ice cream is everything."
+            ]
+        },
+        {
+            "title": "Homemade Guacamole",
+            "description": "The recipe we make every game day, every party, every 'we need a snack' moment. Simple, fresh, and always gone in minutes.",
+            "prep_time": 10, "cook_time": 0, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_guacamole.jpg",
+            "cat_indices": [4, 10],     # Appetizers, Mexican
+            "tag_indices": [1, 5, 7],   # Quick & Easy, Party, Kid Friendly
+            "ingredients": [
+                ("3", "large", "ripe avocados", ""),
+                ("1", "", "lime", "juiced"),
+                ("1/2", "", "red onion", "finely diced"),
+                ("1", "", "jalapeño", "seeded and minced"),
+                ("1/4", "cup", "fresh cilantro", "chopped"),
+                ("1", "", "Roma tomato", "diced, seeds removed"),
+                ("1/2", "tsp", "salt", ""),
+                ("1", "pinch", "cumin", ""),
+            ],
+            "steps": [
+                "Cut avocados in half, remove pits, and scoop flesh into a bowl.",
+                "Add lime juice immediately (prevents browning) and mash with a fork to desired consistency. We like it chunky.",
+                "Fold in diced red onion, minced jalapeño, cilantro, and tomato.",
+                "Season with salt and a pinch of cumin. Taste and adjust — it should be bright and slightly tangy.",
+                "Serve immediately with warm tortilla chips. Pro tip: press plastic wrap directly onto the surface to store leftovers (but there won't be any)."
+            ]
+        },
+    ],
+    "es": [
+        {
+            "title": "Pasta Dominical de la Abuela",
+            "description": "La receta que empezó todo. Cada domingo, la abuela llenaba la casa con el aroma de salsa de tomate cocida lentamente. Esta es esa receta, exactamente como ella la hacía.",
+            "prep_time": 20, "cook_time": 120, "servings": 6, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_pasta.jpg",
+            "cat_indices": [2, 11, 7],
+            "tag_indices": [0, 3, 2],
+            "ingredients": [
+                ("2", "lbs", "tomates San Marzano", "enlatados, triturados"),
+                ("1", "lb", "espagueti", ""),
+                ("4", "dientes", "ajo", "picado finamente"),
+                ("1", "grande", "cebolla", "picada en cubos"),
+                ("1/4", "taza", "aceite de oliva", "extra virgen"),
+                ("1", "manojo", "albahaca fresca", ""),
+                ("1", "cdta", "azúcar", "para equilibrar la acidez"),
+                ("", "", "sal y pimienta", "al gusto"),
+                ("1", "taza", "Parmigiano-Reggiano", "recién rallado"),
+            ],
+            "steps": [
+                "Calienta el aceite de oliva en una olla grande de fondo grueso a fuego medio. Agrega la cebolla picada y cocina hasta que esté transparente, unos 5 minutos.",
+                "Agrega el ajo picado y cocina 1 minuto hasta que suelte su aroma. No dejes que se queme.",
+                "Vierte los tomates San Marzano triturados. Agrega azúcar, sal y pimienta. Mezcla bien.",
+                "Lleva a un hervor suave, luego baja el fuego. Tapa parcialmente y deja cocinar 2 horas, revolviendo de vez en cuando. La cocción lenta es el secreto — no la apresures.",
+                "En los últimos 15 minutos, cocina el espagueti en agua hirviendo con sal hasta que esté al dente. Reserva 1 taza del agua de la pasta antes de colar.",
+                "Rompe hojas de albahaca fresca y agrégalas a la salsa. Mezcla la pasta con la salsa, agregando agua de pasta según sea necesario.",
+                "Sirve con Parmigiano-Reggiano recién rallado. Cierra los ojos. Estás en la mesa de la abuela otra vez."
+            ]
+        },
+        {
+            "title": "Hot Cakes de Plátano",
+            "description": "Hot cakes esponjosos que se volvieron nuestra tradición de los sábados. Los niños se despiertan con el olor y bajan corriendo en pijama.",
+            "prep_time": 10, "cook_time": 15, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_pancakes.jpg",
+            "cat_indices": [0],
+            "tag_indices": [0, 1, 7],
+            "ingredients": [
+                ("2", "tazas", "harina para todo uso", ""),
+                ("2", "grandes", "plátanos maduros", "machacados"),
+                ("2", "", "huevos", ""),
+                ("1", "taza", "leche", ""),
+                ("2", "cdas", "mantequilla", "derretida"),
+                ("2", "cdas", "miel de maple", "y más para servir"),
+                ("2", "cdtas", "polvo para hornear", ""),
+                ("1", "pizca", "canela", ""),
+                ("1", "pizca", "sal", ""),
+            ],
+            "steps": [
+                "En un tazón grande, machaca los plátanos hasta que estén suaves. Agrega huevos, leche, mantequilla derretida y miel de maple. Bate todo junto.",
+                "En otro tazón, combina harina, polvo para hornear, canela y sal.",
+                "Vierte los ingredientes húmedos sobre los secos. Revuelve hasta apenas mezclar — los grumos están bien. Si mezclas de más quedan duros.",
+                "Calienta un sartén antiadherente a fuego medio. Engrasa ligeramente con mantequilla.",
+                "Vierte 1/4 de taza de mezcla por hot cake. Cocina hasta que se formen burbujas en la superficie, unos 2 minutos. Voltea y cocina 1 minuto más.",
+                "Sirve apilados con rebanadas de plátano fresco y un generoso chorrito de miel de maple."
+            ]
+        },
+        {
+            "title": "Volcán de Chocolate",
+            "description": "El postre que nunca falla en impresionar. Rompe la costra con una cuchara y mira cómo fluye el chocolate caliente. Puro drama en un plato.",
+            "prep_time": 15, "cook_time": 14, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_lava_cake.jpg",
+            "cat_indices": [3, 13],
+            "tag_indices": [2, 5],
+            "ingredients": [
+                ("170", "g", "chocolate oscuro", "70% cacao, picado"),
+                ("1/2", "taza", "mantequilla sin sal", ""),
+                ("2", "", "huevos enteros", ""),
+                ("2", "", "yemas de huevo", ""),
+                ("1/4", "taza", "azúcar", ""),
+                ("2", "cdas", "harina para todo uso", ""),
+                ("1", "pizca", "sal", ""),
+                ("", "", "azúcar glass", "para decorar"),
+                ("", "", "helado de vainilla", "para acompañar"),
+            ],
+            "steps": [
+                "Precalienta el horno a 220°C. Engrasa y enharina 4 ramequines generosamente.",
+                "Derrite el chocolate y la mantequilla juntos a baño maría o en microondas (intervalos de 30 segundos). Mezcla hasta que quede suave.",
+                "En otro tazón, bate los huevos, las yemas y el azúcar hasta que espesen y queden pálidos, unos 2 minutos.",
+                "Incorpora la mezcla de chocolate a la mezcla de huevo. Agrega suavemente la harina y la sal.",
+                "Divide la mezcla en los ramequines preparados. Puedes refrigerarlos hasta 8 horas antes de hornear — perfecto para cenas.",
+                "Hornea exactamente 12-14 minutos. Los bordes deben estar firmes pero el centro debe temblar ligeramente.",
+                "Deja enfriar 1 minuto, luego voltea sobre platos. Golpea suavemente y levanta el ramequín. Espolvorea con azúcar glass.",
+                "Sirve inmediatamente con helado de vainilla. El contraste del chocolate caliente y el helado frío lo es todo."
+            ]
+        },
+        {
+            "title": "Guacamole Casero",
+            "description": "La receta que hacemos cada día de partido, cada fiesta, cada momento de 'necesitamos un snack'. Simple, fresco y siempre se acaba en minutos.",
+            "prep_time": 10, "cook_time": 0, "servings": 4, "rating": 5,
+            "is_favorite": True,
+            "photo": "seed_recipe_guacamole.jpg",
+            "cat_indices": [4, 10],
+            "tag_indices": [1, 5, 7],
+            "ingredients": [
+                ("3", "grandes", "aguacates maduros", ""),
+                ("1", "", "limón", "su jugo"),
+                ("1/2", "", "cebolla morada", "picada finamente"),
+                ("1", "", "chile serrano", "sin semillas, picado finamente"),
+                ("1/4", "taza", "cilantro fresco", "picado"),
+                ("1", "", "jitomate Roma", "picado, sin semillas"),
+                ("1/2", "cdta", "sal", ""),
+                ("1", "pizca", "comino", ""),
+            ],
+            "steps": [
+                "Corta los aguacates por la mitad, quita el hueso y saca la pulpa con una cuchara.",
+                "Agrega jugo de limón inmediatamente (evita que se oxide) y machaca con un tenedor a la consistencia deseada. Nos gusta con trozos.",
+                "Incorpora cebolla morada picada, chile serrano, cilantro y jitomate.",
+                "Sazona con sal y una pizca de comino. Prueba y ajusta — debe ser fresco y ligeramente ácido.",
+                "Sirve inmediatamente con totopos calientes. Tip: presiona papel film directamente sobre la superficie para guardar sobrantes (pero no va a haber)."
+            ]
+        },
+    ],
+}
+
+
+SEED_MEMORIES = {
+    "en": [
+        {
+            "title": "The Sunday That Started It All",
+            "description": "It was raining outside when I decided to try grandma's pasta recipe from that old notebook she left me. The sauce simmered for two hours while I read her handwritten notes in the margins. 'Don't rush the tomatoes,' she wrote. I didn't. And for those two hours, she was right there in the kitchen with me.",
+            "event_date": date(2025, 3, 15),
+            "location": "Home Kitchen, Portland",
+            "recipe_index": 0,
+            "photos": [
+                ("seed_memory_pasta_1.jpg", "Cooking together, just like she taught us"),
+                ("seed_memory_pasta_2.jpg", "Hands that know the recipe by heart"),
+            ],
+        },
+        {
+            "title": "Pancake Saturday Tradition",
+            "description": "Every Saturday morning for the past year, the kids wake up to banana pancakes. They know the routine now — Emma mashes the bananas, Lucas cracks the eggs (mostly successfully). It's not just breakfast. It's our thing. Years from now, when they're grown up, I hope they remember the smell of these pancakes on Saturday mornings.",
+            "event_date": date(2025, 11, 8),
+            "location": "Home Kitchen, Portland",
+            "recipe_index": 1,
+            "photos": [
+                ("seed_memory_pancakes_1.jpg", "Saturday mornings are for pancakes"),
+                ("seed_memory_pancakes_2.jpg", "The table is set, come and get it"),
+            ],
+        },
+    ],
+    "es": [
+        {
+            "title": "El Domingo Que Empezó Todo",
+            "description": "Estaba lloviendo afuera cuando decidí probar la receta de pasta de la abuela de aquel viejo cuaderno que me dejó. La salsa hirvió a fuego lento por dos horas mientras yo leía sus notas escritas a mano en los márgenes. 'No apresures los jitomates,' escribió. No lo hice. Y durante esas dos horas, ella estuvo ahí conmigo en la cocina.",
+            "event_date": date(2025, 3, 15),
+            "location": "Cocina de Casa, Portland",
+            "recipe_index": 0,
+            "photos": [
+                ("seed_memory_pasta_1.jpg", "Cocinando juntos, como ella nos enseñó"),
+                ("seed_memory_pasta_2.jpg", "Manos que conocen la receta de memoria"),
+            ],
+        },
+        {
+            "title": "La Tradición de Hot Cakes del Sábado",
+            "description": "Cada sábado por la mañana durante el último año, los niños se despiertan con hot cakes de plátano. Ya conocen la rutina — Emma machaca los plátanos, Lucas rompe los huevos (casi siempre bien). No es solo desayuno. Es lo nuestro. Dentro de muchos años, cuando sean grandes, espero que recuerden el olor de estos hot cakes los sábados por la mañana.",
+            "event_date": date(2025, 11, 8),
+            "location": "Cocina de Casa, Portland",
+            "recipe_index": 1,
+            "photos": [
+                ("seed_memory_pancakes_1.jpg", "Los sábados por la mañana son para hot cakes"),
+                ("seed_memory_pancakes_2.jpg", "La mesa está puesta, vengan a comer"),
+            ],
+        },
+    ],
+}
+
 
 SEED_COOKBOOK = {
-    "name": "Family Favorites",
-    "description": "The recipes that define us. Every dish here comes with a story, a memory, and a reason to cook it again.",
-    "note": "Started this collection in 2025 when I realized our best family moments always happened around food. These aren't just recipes — they're the soundtrack of our kitchen.",
+    "en": {
+        "name": "Family Favorites",
+        "description": "The recipes that define us. Every dish here comes with a story, a memory, and a reason to cook it again.",
+        "note": "Started this collection in 2025 when I realized our best family moments always happened around food. These aren't just recipes — they're the soundtrack of our kitchen.",
+    },
+    "es": {
+        "name": "Favoritos de la Familia",
+        "description": "Las recetas que nos definen. Cada platillo aquí viene con una historia, un recuerdo y una razón para volver a cocinarlo.",
+        "note": "Empecé esta colección en 2025 cuando me di cuenta de que nuestros mejores momentos en familia siempre sucedían alrededor de la comida. No son solo recetas — son la banda sonora de nuestra cocina.",
+    },
     "cover_1": "seed_cookbook_cover_1.jpg",
     "cover_2": "seed_cookbook_cover_2.jpg",
-    "recipe_indices": [0, 1, 3, 5, 8, 9],
+    "recipe_indices": [0, 1, 2, 3],
 }
 
 
@@ -484,49 +432,84 @@ SEED_COOKBOOK = {
 # MAIN SEED FUNCTION
 # ============================================================
 
-def seed_user_examples(db, user_id):
+def seed_user_examples(db, user_id, lang="en"):
     """
-    Seed example data for a user. Called on first registration
-    or by demo-server seed script.
+    Seed example data for a user in the specified language.
+    Called on first registration or by demo-server seed script.
 
     Args:
         db: SQLAlchemy session
         user_id: ID of the user to seed data for
+        lang: Language for seed data ("en" or "es"). Defaults to "en".
     """
+    if lang not in ("en", "es"):
+        lang = "en"
+
+    cat_names = SEED_CATEGORIES[lang]
+    tag_list = SEED_TAGS[lang]
+    example_tag_data = EXAMPLE_TAG[lang]
+    recipes_data = SEED_RECIPES[lang]
+    memories_data = SEED_MEMORIES[lang]
+    cookbook_data = SEED_COOKBOOK[lang]
+
     # --- Categories ---
+    # Reuse existing categories by name; if not found, check if categories
+    # already exist (from another language seed) and reuse by position
     categories = {}
-    for name in SEED_CATEGORIES:
+    existing_cats = db.query(Category).order_by(Category.id).all()
+    for i, name in enumerate(cat_names):
         existing = db.query(Category).filter(Category.name == name).first()
         if existing:
-            categories[name] = existing
+            categories[i] = existing
+        elif i < len(existing_cats):
+            # Reuse existing category at same position (other language equivalent)
+            categories[i] = existing_cats[i]
         else:
             cat = Category(name=name, slug=slugify(name))
             db.add(cat)
             db.flush()
-            categories[name] = cat
+            categories[i] = cat
 
     # --- Tags (including Example tag) ---
+    # Reuse existing tags by name OR by color (avoids duplicates across languages)
     tags = {}
-    for name, color in SEED_TAGS + [EXAMPLE_TAG]:
+    for i, (name, color) in enumerate(tag_list):
         existing = db.query(Tag).filter(Tag.name == name).first()
         if existing:
-            tags[name] = existing
+            tags[i] = existing
         else:
-            tag = Tag(name=name, color=color)
-            db.add(tag)
-            db.flush()
-            tags[name] = tag
+            # Check if a tag with same color exists (same tag in other language)
+            by_color = db.query(Tag).filter(Tag.color == color).first()
+            if by_color:
+                tags[i] = by_color
+            else:
+                tag = Tag(name=name, color=color)
+                db.add(tag)
+                db.flush()
+                tags[i] = tag
 
-    example_tag = tags["Example"]
+    # Example tag
+    ex_name, ex_color = example_tag_data
+    existing_ex = db.query(Tag).filter(Tag.name == ex_name).first()
+    if existing_ex:
+        example_tag = existing_ex
+    else:
+        by_color = db.query(Tag).filter(Tag.color == ex_color).first()
+        if by_color:
+            example_tag = by_color
+        else:
+            example_tag = Tag(name=ex_name, color=ex_color)
+            db.add(example_tag)
+            db.flush()
 
     # --- Recipes ---
     recipe_objects = []
-    for r in SEED_RECIPES:
+    for r in recipes_data:
         photo_url = copy_seed_photo(r["photo"])
 
         recipe = Recipe(
             user_id=user_id,
-            slug=slugify(r["title"]),
+            slug=f"{slugify(r['title'])}-u{user_id}",
             title=r["title"],
             description=r["description"],
             prep_time=r["prep_time"],
@@ -562,21 +545,22 @@ def seed_user_examples(db, user_id):
             )
             db.add(step)
 
-        # Categories
-        for cat_name in r.get("categories", []):
-            if cat_name in categories:
+        # Categories (by index)
+        for cat_idx in r.get("cat_indices", []):
+            if cat_idx in categories:
                 db.execute(insert(recipe_categories).values(
                     recipe_id=recipe.id,
-                    category_id=categories[cat_name].id
+                    category_id=categories[cat_idx].id
                 ))
 
-        # Tags (recipe tags + Example tag)
-        for tag_name in r.get("tags", []):
-            if tag_name in tags:
+        # Tags (by index)
+        for tag_idx in r.get("tag_indices", []):
+            if tag_idx in tags:
                 db.execute(insert(recipe_tags).values(
                     recipe_id=recipe.id,
-                    tag_id=tags[tag_name].id
+                    tag_id=tags[tag_idx].id
                 ))
+
         # Always add Example tag
         db.execute(insert(recipe_tags).values(
             recipe_id=recipe.id,
@@ -588,7 +572,7 @@ def seed_user_examples(db, user_id):
     db.flush()
 
     # --- Memories ---
-    for m in SEED_MEMORIES:
+    for m in memories_data:
         memory = Memory(
             user_id=user_id,
             recipe_id=recipe_objects[m["recipe_index"]].id if m["recipe_index"] is not None else None,
@@ -619,9 +603,9 @@ def seed_user_examples(db, user_id):
 
     cookbook = Cookbook(
         user_id=user_id,
-        name=SEED_COOKBOOK["name"],
-        description=SEED_COOKBOOK["description"],
-        note=SEED_COOKBOOK["note"],
+        name=cookbook_data["name"],
+        description=cookbook_data["description"],
+        note=cookbook_data["note"],
         cover_image_url=cover_1_url,
         cover_image_url_2=cover_2_url,
         is_example=True,
@@ -639,10 +623,11 @@ def seed_user_examples(db, user_id):
     db.flush()
 
     return {
-        "recipes": len(SEED_RECIPES),
-        "memories": len(SEED_MEMORIES),
+        "recipes": len(recipes_data),
+        "memories": len(memories_data),
         "cookbooks": 1,
-        "categories": len(SEED_CATEGORIES),
-        "tags": len(SEED_TAGS) + 1,
-        "photos_copied": len(SEED_RECIPES) + sum(len(m["photos"]) for m in SEED_MEMORIES) + 2,
+        "categories": len(cat_names),
+        "tags": len(tag_list) + 1,
+        "language": lang,
+        "photos_copied": len(recipes_data) + sum(len(m["photos"]) for m in memories_data) + 2,
     }

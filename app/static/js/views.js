@@ -8,7 +8,19 @@ import { renderShoppingList } from './shoppingList.js';
 import { loadCookbooks } from './cookbooks.js';
 import { loadMemories } from './memories.js';
 
+// S73: the SPA scroll lives on the shared #mainContainer, so navigating
+// list→detail kept the previous scroll position and the recipe detail opened
+// scrolled mid-page. We reset detail/sub-views to the top, while preserving the
+// recipes list scroll position so "back to list" returns where the user was.
+let _recipesScroll = 0;
+
 export function showView(view) {
+    const mainContainer = document.getElementById('mainContainer');
+    // Remember the recipes list scroll position before we navigate away from it.
+    if (mainContainer && !document.getElementById('viewRecipes').classList.contains('hidden')) {
+        _recipesScroll = mainContainer.scrollTop;
+    }
+
     // Auto-close sidebar on mobile when switching views
     if (window.innerWidth < 768) {
         const sidebar = document.getElementById('sidebar');
@@ -92,6 +104,16 @@ export function showView(view) {
             const allNav = document.querySelector('.nav-item[onclick="filterByView(\'all\')"]');
             if (allNav) allNav.classList.add('active');
         }
+    }
+
+    // Scroll handling: detail/sub-views always start at the top; the recipes list
+    // restores its previous scroll position so "back to list" keeps the user's place.
+    if (mainContainer) {
+        const recipesList = (view !== 'recipeDetail' && view !== 'memoryDetail'
+            && view !== 'cookbookDetail' && view !== 'scraper' && view !== 'planner'
+            && view !== 'calculator' && view !== 'whatToCook' && view !== 'shoppingList'
+            && view !== 'cookbooks' && view !== 'memories' && view !== 'catalog');
+        mainContainer.scrollTop = recipesList ? _recipesScroll : 0;
     }
 }
 

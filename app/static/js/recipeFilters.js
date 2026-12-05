@@ -6,6 +6,14 @@ import * as state from './state.js';
 import { authFetch } from './api.js';
 import { populateCategoryFilter, populateCategoriesContainer } from './categories.js';
 import { populateTagFilter, populateTagsContainer } from './tags.js';
+import { T } from './i18n.js';
+
+// S73-B (QA 7-jun): the "Ejemplo"/"Example" tag duplicates the EJEMPLO badge on
+// cards + detail. Hide that tag from the render (keep is_example + the badge).
+const EXAMPLE_TAG_NAMES = ['Ejemplo', 'Example'];
+export function visibleTags(tags) {
+    return (tags || []).filter(t => !EXAMPLE_TAG_NAMES.includes(t.name));
+}
 
 export async function loadRecipes() {
     try {
@@ -53,14 +61,32 @@ export function updateStats() {
         }
     });
 
-    const favorites = state.allRecipes.filter(r => r.is_favorite);
-    const fiveStars = state.allRecipes.filter(r => r.rating === 5);
+    // S73-B (QA 7-jun): Total / Favoritos / 5★ count only the user's OWN recipes —
+    // example recipes are pre-marked favorite/5★ and were inflating the counters.
+    const own = state.allRecipes.filter(r => !r.is_example);
+    const favorites = own.filter(r => r.is_favorite);
+    const fiveStars = own.filter(r => r.rating === 5);
 
-    document.getElementById('statTotal').textContent = state.allRecipes.length;
+    document.getElementById('statTotal').textContent = own.length;
     document.getElementById('statFolders').textContent = categoryIds.size;
     document.getElementById('statTags').textContent = state.allTags.length;
     document.getElementById('statFavorites').textContent = favorites.length;
     document.getElementById('statFiveStars').textContent = fiveStars.length;
+
+    updateFirstRecipeNudge();
+}
+
+// Show the "save your first recipe" nudge while the user has 0 OWN recipes
+// (example recipes don't count). Disappears as soon as they create/import one.
+//
+// Self-hosted: the first account is the admin AND a genuinely new user (the owner
+// of the instance), so unlike the hosted version the nudge is not gated on admin.
+export function updateFirstRecipeNudge() {
+    const nudge = document.getElementById('firstRecipeNudge');
+    if (!nudge) return;
+    const ownRecipes = state.allRecipes.filter(r => !r.is_example).length;
+    const show = ownRecipes === 0;
+    nudge.classList.toggle('hidden', !show);
 }
 
 export function applyFilters() {
@@ -118,7 +144,7 @@ export function applyFilters() {
 export function renderRecipes(recipes, searchTerm = '') {
     const grid = document.getElementById('recipeGrid');
     if (!recipes.length) {
-        grid.innerHTML = '<div class="col-span-full text-center py-20 text-gray-400"><i class="ph-bold ph-cooking-pot text-6xl mb-4"></i><p class="text-xl">No recipes to display</p></div>';
+        grid.innerHTML = `<div class="col-span-full text-center py-20 text-gray-400"><i class="ph-bold ph-cooking-pot text-6xl mb-4"></i><p class="text-xl">${T('recipe.noRecipesToDisplay')}</p></div>`;
         return;
     }
 
@@ -151,9 +177,12 @@ export function renderRecipes(recipes, searchTerm = '') {
                 <i class="ph-fill ph-heart text-xl"></i>
             </button>
 
-            ${r.source_type === 'imported' ? `
+            ${r.is_example ? `
+            <div class="absolute top-3 right-3 z-10 bg-violet-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg shadow-lg flex items-center gap-1">
+                <i class="ph-bold ph-sparkle"></i> ${T('recipe.exampleBadge')}
+            </div>` : r.source_type === 'imported' ? `
             <div class="absolute top-3 right-3 z-10 bg-blue-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg shadow-lg flex items-center gap-1">
-                <i class="ph-bold ph-globe"></i> Imported
+                <i class="ph-bold ph-globe"></i> ${T('recipe.imported')}
             </div>` : ''}
 
             <div onclick="openRecipeDetail(${r.id})">
@@ -174,9 +203,9 @@ export function renderRecipes(recipes, searchTerm = '') {
                         : ''
                     }
 
-                    ${r.tags && r.tags.length > 0
+                    ${visibleTags(r.tags).length > 0
                         ? `<div class="flex flex-wrap gap-1 mt-2">
-                            ${r.tags.map(tag =>
+                            ${visibleTags(r.tags).map(tag =>
                                 `<span class="inline-flex items-center text-xs px-2 py-1 rounded-full font-medium"
                                        style="background-color: ${tag.color}20; color: ${tag.color}; border: 1px solid ${tag.color}40;">
                                     #${tag.name}

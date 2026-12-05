@@ -3,28 +3,34 @@
 // ============================================
 
 import * as state from './state.js';
+import { T } from './i18n.js';
 
 export function formatQuantity(qty) {
     if (qty === null || qty === undefined) return '';
 
+    // S73-B: kill floating-point noise up front (e.g. 0.30000000004 -> 0.3) so
+    // scaled portions never show ugly decimals.
+    qty = Math.round(qty * 1000) / 1000;
+
     const fractions = [
-        { val: 0.25, str: '¼' }, { val: 0.333, str: '⅓' },
-        { val: 0.5, str: '½' }, { val: 0.667, str: '⅔' }, { val: 0.75, str: '¾' },
+        { val: 1 / 8, str: '⅛' }, { val: 1 / 4, str: '¼' }, { val: 1 / 3, str: '⅓' },
+        { val: 1 / 2, str: '½' }, { val: 2 / 3, str: '⅔' }, { val: 3 / 4, str: '¾' },
     ];
 
     const whole = Math.floor(qty);
     const frac = qty - whole;
 
-    if (frac > 0.01) {
+    if (frac > 0.03) {
         for (const f of fractions) {
-            if (Math.abs(frac - f.val) < 0.05) {
+            if (Math.abs(frac - f.val) < 0.04) {
                 return whole > 0 ? `${whole} ${f.str}` : f.str;
             }
         }
     }
 
-    if (Number.isInteger(qty)) return qty.toString();
-    return qty.toFixed(1).replace(/\.0$/, '');
+    if (Number.isInteger(qty)) return String(qty);
+    // At most 2 decimals, trailing zeros stripped (String() of a rounded number).
+    return String(Math.round(qty * 100) / 100);
 }
 
 export function initPortionCalculator(recipe) {
@@ -33,7 +39,7 @@ export function initPortionCalculator(recipe) {
     state.setCurrentPortions(state.baseServings);
 
     document.getElementById('calcPortionCount').textContent = state.currentPortions;
-    document.getElementById('calcPortionOriginal').textContent = `(original: ${state.baseServings})`;
+    document.getElementById('calcPortionOriginal').textContent = T('calc.original', {n: state.baseServings});
     document.getElementById('calcRecipeTitle').textContent = recipe.title;
 
     const imgEl = document.getElementById('calcRecipeImage');
@@ -76,7 +82,7 @@ function renderCalcIngredients() {
     const multiplier = state.currentPortions / state.baseServings;
 
     if (!state.currentRecipeIngredients.length) {
-        container.innerHTML = '<div class="p-6 text-sm text-gray-400 text-center">No ingredients</div>';
+        container.innerHTML = `<div class="p-6 text-sm text-gray-400 text-center">${T('calc.noIngredients')}</div>`;
         return;
     }
 
@@ -128,7 +134,7 @@ export function filterCalcRecipes() {
     ).slice(0, 8);
 
     if (!matches.length) {
-        dropdown.innerHTML = '<div class="px-4 py-3 text-sm text-gray-400">No recipes found</div>';
+        dropdown.innerHTML = `<div class="px-4 py-3 text-sm text-gray-400">${T('calc.noRecipesFound')}</div>`;
     } else {
         dropdown.innerHTML = matches.map(r => `
             <button type="button"
@@ -140,7 +146,7 @@ export function filterCalcRecipes() {
                 }
                 <div class="flex-1 min-w-0">
                     <p class="font-medium text-gray-800 dark:text-gray-200 truncate">${r.title}</p>
-                    <p class="text-xs text-gray-400">${r.servings} servings · ${r.ingredients ? r.ingredients.length : 0} ingredients</p>
+                    <p class="text-xs text-gray-400">${T('calc.servingsCount', {n: r.servings})} · ${T('calc.ingredientsCount', {n: r.ingredients ? r.ingredients.length : 0})}</p>
                 </div>
             </button>
         `).join('');

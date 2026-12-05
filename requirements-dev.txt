@@ -1,0 +1,8 @@
+# Zest — development & test dependencies
+# Install with: pip install -r requirements-dev.txt
+# These are NOT included in the production Docker image.
+
+-r requirements.txt
+
+pytest==8.3.4
+httpx==0.28.1

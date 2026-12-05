@@ -20,7 +20,7 @@ export function updateThemeButton() {
     if (settingsIcon) settingsIcon.className = isDark ? 'ph-fill ph-sun text-xl text-orange-500' : 'ph-fill ph-moon text-xl text-orange-500';
 
     const settingsLabel = document.getElementById('settingsThemeLabel');
-    if (settingsLabel) settingsLabel.textContent = isDark ? 'On' : 'Off';
+    if (settingsLabel) settingsLabel.textContent = T(isDark ? 'settings.on' : 'settings.off');
 }
 
 // --- Collapsible settings sections ---

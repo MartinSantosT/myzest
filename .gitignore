@@ -49,6 +49,7 @@ docker-data/
 *.tsv
 *.txt
 !requirements.txt
+!requirements-dev.txt
 
 # --- Local-only docs (not for public repo) ---
 STRUCTURE.md

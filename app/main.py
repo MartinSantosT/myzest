@@ -14,9 +14,11 @@ import zipfile
 from pathlib import Path
 from datetime import datetime, timedelta, date
 from fastapi.responses import FileResponse, StreamingResponse, RedirectResponse, HTMLResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 import io
 import tempfile
 import hashlib
+import html as _html
 import hmac
 import base64
 import secrets
@@ -139,7 +141,7 @@ try:
 except Exception as e:
     print(f"Auto-migrate note: {e}")
 
-APP_VERSION = "2.1.4"
+APP_VERSION = "2.2.0"
 
 app = FastAPI(title="Zest Recipe Manager", version=APP_VERSION)
 app.state.limiter = limiter
@@ -154,6 +156,99 @@ os.makedirs("app/static", exist_ok=True)
 os.makedirs("app/static/uploads", exist_ok=True)
 os.makedirs("data", exist_ok=True)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+# v2.2.0: code and texts are served with stable names (app.js, i18n.js, en.json...)
+# and change on every release. Without an explicit header the browser caches them
+# heuristically and can keep running the OLD frontend after an update. `no-cache`
+# means "revalidate every time" (cheap: the ETag answers 304 when nothing changed).
+# Photos in /static/uploads have unique names and keep the default behaviour.
+_REVALIDATE_EXT = (".js", ".css", ".json", ".html")
+
+
+class StaticRevalidateMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if path.startswith("/static/") and not path.startswith("/static/uploads/") \
+                and path.endswith(_REVALIDATE_EXT):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
+app.add_middleware(StaticRevalidateMiddleware)
+
+
+# v2.2.0: translations live in app/static/locales/<code>.json + index.json (the
+# manifest of available languages). A hash of the folder goes into
+# <meta name="zest-locales-v"> and the frontend appends it as ?v= to every JSON,
+# so a text change reaches users without clearing their cache.
+LOCALES_DIR = "app/static/locales"
+
+
+def _locales_version() -> str:
+    h = hashlib.md5()
+    try:
+        for name in sorted(os.listdir(LOCALES_DIR)):
+            if name.endswith(".json"):
+                h.update(name.encode())
+                with open(os.path.join(LOCALES_DIR, name), "rb") as fh:
+                    h.update(fh.read())
+    except Exception:
+        return "0"
+    return h.hexdigest()[:8]
+
+
+def _load_ui_languages() -> tuple:
+    """Language codes offered by the manifest. Fallback: en, es."""
+    try:
+        with open(os.path.join(LOCALES_DIR, "index.json"), encoding="utf-8") as fh:
+            codes = tuple(str(l["code"]).lower() for l in json.load(fh).get("languages", []) if l.get("code"))
+        return codes or ("en", "es")
+    except Exception:
+        return ("en", "es")
+
+
+_LOCALES_VERSION = _locales_version()
+UI_LANGUAGES = _load_ui_languages()
+
+
+def _normalize_ui_lang(raw) -> Optional[str]:
+    """'pt-BR' / 'ES' -> a language of the manifest (exact code, then base). None if none."""
+    if not raw or not isinstance(raw, str):
+        return None
+    tag = raw.strip().replace("_", "-").lower()
+    if tag in UI_LANGUAGES:
+        return tag
+    base = tag.split("-")[0]
+    return base if base in UI_LANGUAGES else None
+
+
+_NO_CACHE_HTML = {"Cache-Control": "no-cache, must-revalidate"}
+
+
+def _html_page(path: str) -> HTMLResponse:
+    """Serve an HTML page with the locales version injected."""
+    with open(path, encoding="utf-8") as fh:
+        content = fh.read().replace("__LOCALES_V__", _LOCALES_VERSION)
+    return HTMLResponse(content, headers=_NO_CACHE_HTML)
+
+
+def _public_base_url(request: Request) -> str:
+    """Base URL for links that leave the instance (Open Graph tags).
+
+    Behind a reverse proxy that terminates HTTPS, the app itself sees plain http;
+    honour X-Forwarded-Proto so social networks get an https:// image URL."""
+    base = str(request.base_url).rstrip("/")
+    proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if proto in ("http", "https") and "://" in base:
+        base = proto + base[base.index("://"):]
+    return base
+
+
+def _esc(value) -> str:
+    """Escape user text before it goes into an HTML attribute or <title>."""
+    return _html.escape(str(value or ""), quote=True)
 
 # --- AUTH CONFIG ---
 # Known insecure defaults that should never be used in production. If any of
@@ -477,7 +572,7 @@ def welcome_page(db: Session = Depends(get_db)):
     has_users = db.query(models.User).count() > 0
     if has_users:
         return RedirectResponse(url="/login")
-    return FileResponse("app/static/welcome.html", media_type="text/html", headers={"Cache-Control": "no-cache, must-revalidate"})
+    return _html_page("app/static/welcome.html")
 
 
 @app.get("/login")
@@ -489,7 +584,7 @@ def login_page(db: Session = Depends(get_db)):
     has_users = db.query(models.User).count() > 0
     if not has_users:
         return RedirectResponse(url="/welcome")
-    return FileResponse("app/static/login.html", media_type="text/html", headers={"Cache-Control": "no-cache, must-revalidate"})
+    return _html_page("app/static/login.html")
 
 
 @app.get("/register")
@@ -503,8 +598,8 @@ def register_page(db: Session = Depends(get_db)):
     if not has_users:
         return RedirectResponse(url="/welcome")
     if not ALLOW_PUBLIC_REGISTRATION:
-        return FileResponse("app/static/register_closed.html", media_type="text/html", headers={"Cache-Control": "no-cache, must-revalidate"})
-    return FileResponse("app/static/register.html", media_type="text/html", headers={"Cache-Control": "no-cache, must-revalidate"})
+        return _html_page("app/static/register_closed.html")
+    return _html_page("app/static/register.html")
 
 
 @app.get("/app")
@@ -514,7 +609,7 @@ def app_spa():
     Auth check happens client-side via JWT in localStorage; if there is
     no valid token, the JS code redirects back to /login.
     """
-    return FileResponse("app/static/index.html", media_type="text/html", headers={"Cache-Control": "no-cache, must-revalidate"})
+    return _html_page("app/static/index.html")
 
 
 @app.get("/api/instance-info")
@@ -679,7 +774,8 @@ def register(request: Request, data: schemas.UserRegister, db: Session = Depends
     if is_first_user:
         try:
             from .seed_examples import seed_user_examples
-            result = seed_user_examples(db, user.id)
+            # v2.2.0: in the language the person signed up in (en/es seed; else English)
+            result = seed_user_examples(db, user.id, lang=_normalize_ui_lang(data.language) or "en")
             db.commit()
             print(f"Example data seeded: {result}")
         except Exception as e:
@@ -752,6 +848,54 @@ def change_password(data: schemas.UserPasswordChange, db: Session = Depends(get_
 
 # --- UPLOAD (with optimization and HEIC support) ---
 
+def read_image_exif(file_bytes: bytes) -> dict:
+    """Read DateTimeOriginal + GPS from image bytes BEFORE any optimization.
+    Handles HEIC/HEIF via pillow-heif — the client-side JS parser only does JPEG,
+    so iPhone HEIC photos never got a date. Returns {date, lat, lon}."""
+    out = {"date": None, "lat": None, "lon": None}
+    try:
+        from PIL import Image as PILImage
+        img = PILImage.open(io.BytesIO(file_bytes))
+        exif = img.getexif()
+        if not exif:
+            return out
+
+        # Date: 0x9003 DateTimeOriginal (Exif sub-IFD) preferred, else 0x0132 DateTime
+        date_str = exif.get(0x0132)
+        try:
+            exif_ifd = exif.get_ifd(0x8769)
+            date_str = exif_ifd.get(0x9003) or date_str
+        except Exception:
+            pass
+        if isinstance(date_str, str) and len(date_str) >= 10:
+            d = date_str[:10].replace(":", "-")
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+                out["date"] = d
+
+        # GPS (sub-IFD 0x8825): tags 1=latRef 2=lat 3=lonRef 4=lon (degrees/min/sec)
+        try:
+            gps = exif.get_ifd(0x8825)
+            if gps:
+                def _dms(vals):
+                    deg, minu, sec = [float(x) for x in vals]
+                    return deg + minu / 60 + sec / 3600
+                lat = _dms(gps[2]) if 2 in gps else None
+                lon = _dms(gps[4]) if 4 in gps else None
+                if lat is not None and gps.get(1) == "S":
+                    lat = -lat
+                if lon is not None and gps.get(3) == "W":
+                    lon = -lon
+                if lat is not None and -90 <= lat <= 90:
+                    out["lat"] = round(lat, 6)
+                if lon is not None and -180 <= lon <= 180:
+                    out["lon"] = round(lon, 6)
+        except Exception:
+            pass
+    except Exception as e:
+        print(f"[exif] read failed: {e}")
+    return out
+
+
 def process_image(file_bytes: bytes, original_ext: str, max_size: int = 1920) -> tuple:
     """
     Process image: convert HEIC→JPEG, optimize size, preserve EXIF.
@@ -762,12 +906,16 @@ def process_image(file_bytes: bytes, original_ext: str, max_size: int = 1920) ->
 
     ext = original_ext.lower()
 
-    # Try to open with Pillow (supports HEIC if pillow-heif is installed)
+    # Try to open with Pillow (supports HEIC if pillow-heif is installed).
+    # v2.2.0 (security): if Pillow can't open it, it is NOT an image — reject it.
+    # Before, the raw bytes were saved with the client's extension under
+    # /static/uploads, so an .html sent as "image/png" became a page served from
+    # this origin (stored XSS able to read the session token).
     try:
         img = PILImage.open(_io.BytesIO(file_bytes))
+        img.load()
     except Exception:
-        # If Pillow can't open it, return unprocessed
-        return file_bytes, ext
+        raise HTTPException(400, "Not an image")
 
     # Preserve EXIF if it exists
     exif_data = None
@@ -804,10 +952,22 @@ def process_image(file_bytes: bytes, original_ext: str, max_size: int = 1920) ->
     return output.getvalue(), "jpg"
 
 
+# iPhone photos: Safari sends image/heic, but a desktop browser uploading a .heic
+# copied from the phone often sends application/octet-stream. Accept the HEIF
+# extensions too — process_image() then validates the bytes with Pillow anyway.
+_HEIF_EXTENSIONS = ("heic", "heif")
+
+
+def _is_image_upload(file: UploadFile) -> bool:
+    ct = (file.content_type or "").lower()
+    ext = (file.filename or "").rsplit(".", 1)[-1].lower()
+    return ct.startswith("image/") or ext in _HEIF_EXTENSIONS
+
+
 @app.post("/upload/")
 @limiter.limit("30/minute")
 async def upload_image(request: Request, file: UploadFile = File(...), current_user: models.User = Depends(get_current_user)):
-    if not file.content_type.startswith('image/'): raise HTTPException(400, "Not an image")
+    if not _is_image_upload(file): raise HTTPException(400, "Not an image")
     original_ext = file.filename.split(".")[-1]
     file_bytes = await file.read()
 
@@ -1069,11 +1229,12 @@ async def add_recipe_image(recipe_id: int, file: UploadFile = File(...), db: Ses
     if existing_count >= 3:
         raise HTTPException(400, "Maximum 3 additional photos per recipe")
 
-    if not file.content_type.startswith('image/'): raise HTTPException(400, "Not an image")
-    ext = file.filename.split(".")[-1]
+    if not _is_image_upload(file): raise HTTPException(400, "Not an image")
+    # v2.2.0: same pipeline as every other upload (validated, HEIC→JPEG, resized)
+    processed_bytes, ext = process_image(await file.read(), file.filename.split(".")[-1])
     name = f"{uuid.uuid4()}.{ext}"
     path = f"app/static/uploads/{name}"
-    with open(path, "wb") as buffer: shutil.copyfileobj(file.file, buffer)
+    with open(path, "wb") as buffer: buffer.write(processed_bytes)
 
     db_image = models.RecipeImage(
         recipe_id=recipe_id,
@@ -1403,27 +1564,31 @@ def shared_memory_public_view(token: str, request: Request, db: Session = Depend
         joinedload(models.Memory.photos)
     ).first()
     if not memory:
-        return FileResponse(shared_memory_html, media_type="text/html")
+        return FileResponse(shared_memory_html, media_type="text/html", headers={"X-Robots-Tag": "noindex, nofollow"})
 
     owner = db.query(models.User).filter(models.User.id == share.user_id).first()
     owner_name = owner.name if owner else "Someone"
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _public_base_url(request)
     page_url = f"{base_url}/shared/memory/{token}"
     title = f"{memory.title} — Zest"
     description = memory.description or f"A moment shared by {owner_name} on Zest"
-    # Use first photo as OG image
+    # v2.2.0: OG image = the generated Moment Card (landscape 1200x630, public via
+    # the share token) so WhatsApp/Telegram/X/Facebook show the branded card, not
+    # the raw photo. Only when the memory has a photo; otherwise no image.
     image_url = ""
     if memory.photos:
-        photo_url = memory.photos[0].image_url
-        image_url = f"{base_url}{photo_url}"
+        image_url = f"{base_url}/shared/memory/{token}/card.png?template=landscape"
+    # User text goes into HTML attributes: escape it (and slice BEFORE escaping)
+    title, description = _esc(title), _esc(description[:200])
+    page_url, image_url = _esc(page_url), _esc(image_url)
 
     og_tags = f'''
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="{page_url}">
     <meta property="og:title" content="{title}">
-    <meta property="og:description" content="{description[:200]}">
+    <meta property="og:description" content="{description}">
     {f'<meta property="og:image" content="{image_url}">' if image_url else ''}
     {f'<meta property="og:image:width" content="1200">' if image_url else ''}
     {f'<meta property="og:image:height" content="630">' if image_url else ''}
@@ -1431,7 +1596,7 @@ def shared_memory_public_view(token: str, request: Request, db: Session = Depend
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{title}">
-    <meta name="twitter:description" content="{description[:200]}">
+    <meta name="twitter:description" content="{description}">
     {f'<meta name="twitter:image" content="{image_url}">' if image_url else ''}
     '''
 
@@ -1439,7 +1604,7 @@ def shared_memory_public_view(token: str, request: Request, db: Session = Depend
         html = f.read()
     html = html.replace("</head>", og_tags + "\n</head>")
     html = html.replace("<title>Zest — Shared Moment</title>", f"<title>{title}</title>")
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=html, headers={"X-Robots-Tag": "noindex, nofollow"})
 
 
 @app.get("/api/shared/memory/{token}")
@@ -1510,24 +1675,26 @@ def shared_recipe_public_view(token: str, request: Request, db: Session = Depend
     # Get recipe data for OG tags
     recipe = db.query(models.Recipe).filter(models.Recipe.id == share.recipe_id).first()
     if not recipe:
-        return FileResponse(shared_recipe_html, media_type="text/html")
+        return FileResponse(shared_recipe_html, media_type="text/html", headers={"X-Robots-Tag": "noindex, nofollow"})
 
     owner = db.query(models.User).filter(models.User.id == share.user_id).first()
     owner_name = owner.name if owner else "Chef"
 
     # Build OG meta tags
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _public_base_url(request)
     page_url = f"{base_url}/shared/recipe/{token}"
     title = f"{recipe.title} — Zest"
     description = recipe.description or f"A recipe shared by {owner_name} on Zest"
     image_url = f"{base_url}{recipe.image_url}" if recipe.image_url else ""
+    title, description = _esc(title), _esc(description[:200])
+    page_url, image_url = _esc(page_url), _esc(image_url)
 
     og_tags = f'''
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="{page_url}">
     <meta property="og:title" content="{title}">
-    <meta property="og:description" content="{description[:200]}">
+    <meta property="og:description" content="{description}">
     {f'<meta property="og:image" content="{image_url}">' if image_url else ''}
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -1535,7 +1702,7 @@ def shared_recipe_public_view(token: str, request: Request, db: Session = Depend
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{title}">
-    <meta name="twitter:description" content="{description[:200]}">
+    <meta name="twitter:description" content="{description}">
     {f'<meta name="twitter:image" content="{image_url}">' if image_url else ''}
     '''
 
@@ -1544,7 +1711,7 @@ def shared_recipe_public_view(token: str, request: Request, db: Session = Depend
         html = f.read()
     html = html.replace("</head>", og_tags + "\n</head>")
     html = html.replace("<title>Zest — Shared Recipe</title>", f"<title>{title}</title>")
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=html, headers={"X-Robots-Tag": "noindex, nofollow"})
 
 
 @app.get("/api/shared/recipe/{token}")
@@ -1636,19 +1803,21 @@ def shared_public_view(token: str, request: Request, db: Session = Depends(get_d
     owner = db.query(models.User).filter(models.User.id == share.user_id).first()
     owner_name = owner.name if owner else "Chef"
 
-    base_url = str(request.base_url).rstrip("/")
+    base_url = _public_base_url(request)
     page_url = f"{base_url}/shared/{token}"
     title = f"{cookbook.name if cookbook else 'Cookbook'} — Zest"
     description = cookbook.description if cookbook and cookbook.description else f"A cookbook shared by {owner_name} on Zest"
     cover_url = cookbook.cover_image_url if cookbook and cookbook.cover_image_url else ""
     image_url = f"{base_url}{cover_url}" if cover_url else ""
+    title, description = _esc(title), _esc(description[:200])
+    page_url, image_url = _esc(page_url), _esc(image_url)
 
     og_tags = f'''
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="article">
     <meta property="og:url" content="{page_url}">
     <meta property="og:title" content="{title}">
-    <meta property="og:description" content="{description[:200]}">
+    <meta property="og:description" content="{description}">
     {f'<meta property="og:image" content="{image_url}">' if image_url else ''}
     {f'<meta property="og:image:width" content="1200">' if image_url else ''}
     {f'<meta property="og:image:height" content="630">' if image_url else ''}
@@ -1656,7 +1825,7 @@ def shared_public_view(token: str, request: Request, db: Session = Depends(get_d
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{title}">
-    <meta name="twitter:description" content="{description[:200]}">
+    <meta name="twitter:description" content="{description}">
     {f'<meta name="twitter:image" content="{image_url}">' if image_url else ''}
     '''
 
@@ -1664,7 +1833,7 @@ def shared_public_view(token: str, request: Request, db: Session = Depends(get_d
         html = f.read()
     html = html.replace("</head>", og_tags + "\n</head>")
     html = html.replace("<title>Zest — Shared Cookbook</title>", f"<title>{title}</title>")
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=html, headers={"X-Robots-Tag": "noindex, nofollow"})
 
 # --- PDF EXPORT ---
 
@@ -2081,8 +2250,18 @@ def export_cookbook_pdf(cookbook_id: int, db: Session = Depends(get_db), current
 
 # --- EXPORT/IMPORT ---
 
+def require_admin(current_user: models.User = Depends(get_current_user)) -> models.User:
+    """v2.2.0 (security): whole-instance operations are for the admin only.
+    Before, ANY signed-in user could download the entire database (every user's
+    data and password hashes), replace it, or restore/delete backups — and public
+    registration is on by default."""
+    if not current_user.is_admin:
+        raise HTTPException(403, "Admin access required")
+    return current_user
+
+
 @app.get("/export/database")
-async def export_database(current_user: models.User = Depends(get_current_user)):
+async def export_database(current_user: models.User = Depends(require_admin)):
     try:
         zip_buffer = io.BytesIO()
         with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
@@ -2143,7 +2322,7 @@ def export_recipes(db: Session = Depends(get_db), current_user: models.User = De
         raise HTTPException(500, f"JSON export error: {str(e)}")
 
 @app.post("/import/database")
-async def import_database(file: UploadFile = File(...), current_user: models.User = Depends(get_current_user)):
+async def import_database(file: UploadFile = File(...), current_user: models.User = Depends(require_admin)):
     if not file.filename.endswith('.zip'):
         raise HTTPException(400, "File must be a ZIP")
     try:
@@ -2426,7 +2605,7 @@ def delete_all_examples(db: Session = Depends(get_db), current_user: models.User
 # --- Backup endpoints ---
 
 @app.get("/backup/config")
-def get_backup_config(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def get_backup_config(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     config = _get_backup_config(db)
     return {
         "enabled": config.enabled,
@@ -2446,7 +2625,7 @@ def update_backup_config(
     max_backups: int = 7,
     include_images: bool = True,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user)
+    current_user: models.User = Depends(require_admin)
 ):
     if frequency_hours not in [12, 24, 168]:
         raise HTTPException(400, "Frequency must be 12, 24, or 168 hours")
@@ -2464,7 +2643,7 @@ def update_backup_config(
 
 
 @app.post("/backup/now")
-def backup_now(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def backup_now(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     result = _perform_backup(db, include_images=True)
     if result["status"] == "success":
         config = _get_backup_config(db)
@@ -2474,7 +2653,7 @@ def backup_now(db: Session = Depends(get_db), current_user: models.User = Depend
 
 
 @app.get("/backup/list")
-def list_backups(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def list_backups(db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     backups = []
     pattern = os.path.join(BACKUP_DIR, "zest_auto_*.zip")
     for filepath in sorted(glob_module.glob(pattern), reverse=True):
@@ -2497,7 +2676,7 @@ def list_backups(db: Session = Depends(get_db), current_user: models.User = Depe
 
 
 @app.delete("/backup/{filename}")
-def delete_backup(filename: str, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+def delete_backup(filename: str, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     # Security: only allow valid backup names
     if not filename.startswith("zest_auto_") or not filename.endswith(".zip"):
         raise HTTPException(400, "Invalid backup name")
@@ -2513,7 +2692,7 @@ def delete_backup(filename: str, db: Session = Depends(get_db), current_user: mo
 
 
 @app.post("/backup/restore/{filename}")
-async def restore_backup(filename: str, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
+async def restore_backup(filename: str, db: Session = Depends(get_db), current_user: models.User = Depends(require_admin)):
     # Security
     if not filename.startswith("zest_auto_") or not filename.endswith(".zip"):
         raise HTTPException(400, "Invalid backup name")
@@ -2672,7 +2851,7 @@ async def add_memory_photo(memory_id: int, file: UploadFile = File(...), db: Ses
     if photo_count >= 10:
         raise HTTPException(400, "Maximum 10 photos per memory")
 
-    if not file.content_type.startswith('image/'):
+    if not _is_image_upload(file):
         raise HTTPException(400, "File is not an image")
 
     original_ext = file.filename.split(".")[-1]
@@ -2732,6 +2911,65 @@ def get_memories_by_recipe(recipe_id: int, db: Session = Depends(get_db), curren
 
 
 # --- MOMENT CARDS (Phase 7) ---
+
+@app.post("/api/exif")
+async def read_exif_endpoint(file: UploadFile = File(...),
+                             current_user: models.User = Depends(get_current_user)):
+    """Read EXIF (date + GPS) from an uploaded image without saving it. Fallback
+    for the client-side parser, which can't read HEIC. Used to auto-fill a
+    memory's date/location from iPhone photos."""
+    raw = await file.read()
+    return read_image_exif(raw)
+
+
+@app.get("/shared/memory/{token}/card.png")
+def shared_memory_card(token: str, template: str = "landscape", photo_index: int = 0,
+                       hide_location: bool = False, db: Session = Depends(get_db)):
+    """PUBLIC Moment Card PNG for a shared memory — authorized by the share token,
+    no login. Default LANDSCAPE (1200x630) so social previews show the card
+    instead of the raw photo."""
+    from .card_generator import generate_card, TEMPLATES
+    if template not in TEMPLATES:
+        template = "landscape"
+
+    share = db.query(models.ShareLink).filter(
+        models.ShareLink.token == token,
+        models.ShareLink.memory_id.isnot(None),
+    ).first()
+    if not share:
+        raise HTTPException(404, "Link not found")
+    memory = db.query(models.Memory).filter(models.Memory.id == share.memory_id).options(
+        joinedload(models.Memory.photos), joinedload(models.Memory.recipe),
+    ).first()
+    if not memory:
+        raise HTTPException(404, "Memory not found")
+
+    photo_path = None
+    if memory.photos:
+        idx = max(0, min(photo_index, len(memory.photos) - 1))
+        u = memory.photos[idx].image_url
+        if u.startswith("/static/"):
+            photo_path = os.path.join("app", u.lstrip("/"))
+        elif u.startswith("uploads/"):
+            photo_path = os.path.join("app", "static", u)
+        else:
+            photo_path = os.path.join("app", "static", "uploads", u)
+
+    png_bytes = generate_card(
+        memory_title=memory.title,
+        memory_description=memory.description or "",
+        event_date=memory.event_date,
+        location="" if hide_location else (memory.location or ""),
+        recipe_title=memory.recipe.title if memory.recipe else "",
+        photo_path=photo_path,
+        template=template,
+    )
+    return StreamingResponse(
+        io.BytesIO(png_bytes),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
 
 @app.get("/memories/{memory_id}/card")
 def generate_moment_card(

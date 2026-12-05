@@ -4,10 +4,11 @@
 
 import * as state from './state.js';
 import { authFetch } from './api.js';
+import { T } from './i18n.js';
 
 export function populateCategoryFilter() {
     const select = document.getElementById('categoryFilter');
-    select.innerHTML = '<option value="">All Categories</option>';
+    select.innerHTML = `<option value="">${T('filter.allCategories')}</option>`;
 
     state.allCategories.forEach(cat => {
         const opt = document.createElement('option');
@@ -107,7 +108,7 @@ export function filterCategoryDropdown() {
     }
 
     if (!html) {
-        html = '<div class="px-3 py-2 text-xs text-gray-400">No categories available</div>';
+        html = `<div class="px-3 py-2 text-xs text-gray-400">${T('common.noCategoriesAvailable')}</div>`;
     }
 
     dropdown.innerHTML = html;
@@ -177,6 +178,7 @@ export function clearSelectedCategories() {
 }
 
 // --- Window Exposure ---
+window.populateCategoryFilter = populateCategoryFilter;
 window.toggleCategory = toggleCategory;
 window.selectCategoryFromDropdown = selectCategoryFromDropdown;
 window.createCategoryFromDropdown = createCategoryFromDropdown;

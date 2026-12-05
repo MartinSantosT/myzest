@@ -5,6 +5,7 @@
 import * as state from './state.js';
 import { authFetch } from './api.js';
 import { updateUserUI } from './auth.js';
+import { T } from './i18n.js';
 
 // --- Settings Modal ---
 export function openSettingsModal() {
@@ -14,10 +15,14 @@ export function openSettingsModal() {
         modal.classList.remove('opacity-0');
         document.getElementById('settingsModalContent').classList.remove('scale-95');
     }, 10);
-    // Load backup config when opening
-    if (window.loadBackupConfig) window.loadBackupConfig();
     // Sync dark mode toggle state
     if (window.updateThemeButton) window.updateThemeButton();
+    // Self-hosted: backups and full-database export/import act on the WHOLE
+    // instance, so they are admin-only (the server enforces it too).
+    const isAdmin = !!(state.currentUser && state.currentUser.is_admin);
+    document.querySelectorAll('#settingsModal [data-admin-only]').forEach(el => el.classList.toggle('hidden', !isAdmin));
+    // Load backup config when opening
+    if (isAdmin && window.loadBackupConfig) window.loadBackupConfig();
 }
 
 export function closeSettingsModal() {
@@ -56,8 +61,11 @@ export function openProfileModal() {
     const initial = (state.currentUser.name || state.currentUser.email || '?')[0].toUpperCase();
 
     if (state.currentUser.avatar_url) {
+        const avatarSrc = state.currentUser.avatar_url.startsWith('http')
+            ? state.currentUser.avatar_url
+            : `${state.API_URL}${state.currentUser.avatar_url}`;
         document.getElementById('profileAvatar').innerHTML =
-            `<img src="${state.API_URL}${state.currentUser.avatar_url}" class="w-full h-full object-cover">`;
+            `<img src="${avatarSrc}" class="w-full h-full object-cover rounded-full">`;
     } else {
         document.getElementById('profileAvatar').innerHTML =
             `<span id="profileInitial">${initial}</span>`;
@@ -97,12 +105,12 @@ export async function saveProfile() {
     const name = document.getElementById('profileName').value.trim();
     const email = document.getElementById('profileEmail').value.trim();
 
-    if (!name) return showProfileFeedback('Name is required', true);
-    if (!email || !email.includes('@')) return showProfileFeedback('Invalid email', true);
+    if (!name) return showProfileFeedback(T('profile.nameRequired'), true);
+    if (!email || !email.includes('@')) return showProfileFeedback(T('profile.invalidEmail'), true);
 
     const btn = document.getElementById('btnSaveProfile');
     btn.disabled = true;
-    btn.textContent = 'Saving...';
+    btn.textContent = T('memory.saving');
 
     try {
         const res = await authFetch(`${state.API_URL}/auth/profile`, {
@@ -116,16 +124,16 @@ export async function saveProfile() {
             updateUserUI();
             document.getElementById('profileDisplayName').textContent = state.currentUser.name;
             document.getElementById('profileDisplayEmail').textContent = state.currentUser.email;
-            showProfileFeedback('✅ Profile updated');
+            showProfileFeedback(`✅ ${T('profile.profileUpdated')}`);
         } else {
             const err = await res.json();
-            showProfileFeedback(err.detail || 'Error saving', true);
+            showProfileFeedback(err.detail || T('profile.errorSaving'), true);
         }
     } catch (e) {
-        showProfileFeedback('Connection error', true);
+        showProfileFeedback(T('auth.connectionError'), true);
     } finally {
         btn.disabled = false;
-        btn.textContent = 'Save Changes';
+        btn.textContent = T('profile.saveChanges');
     }
 }
 
@@ -134,13 +142,13 @@ export async function changePassword() {
     const newPwd = document.getElementById('profileNewPwd').value;
     const newPwd2 = document.getElementById('profileNewPwd2').value;
 
-    if (!current || !newPwd) return showProfileFeedback('Complete all password fields', true);
-    if (newPwd !== newPwd2) return showProfileFeedback('New passwords do not match', true);
-    if (newPwd.length < 4) return showProfileFeedback('Minimum 4 characters', true);
+    if (!current || !newPwd) return showProfileFeedback(T('profile.completePasswordFields'), true);
+    if (newPwd !== newPwd2) return showProfileFeedback(T('profile.newPasswordsDontMatch'), true);
+    if (newPwd.length < 4) return showProfileFeedback(T('profile.passwordMin'), true);
 
     const btn = document.getElementById('btnChangePassword');
     btn.disabled = true;
-    btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Changing...';
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i> ${T('profile.changing')}`;
 
     try {
         const res = await authFetch(`${state.API_URL}/auth/password`, {
@@ -153,16 +161,16 @@ export async function changePassword() {
             document.getElementById('profileCurrentPwd').value = '';
             document.getElementById('profileNewPwd').value = '';
             document.getElementById('profileNewPwd2').value = '';
-            showProfileFeedback('✅ Password updated');
+            showProfileFeedback(`✅ ${T('profile.passwordUpdated')}`);
         } else {
             const err = await res.json();
-            showProfileFeedback(err.detail || 'Error changing password', true);
+            showProfileFeedback(err.detail || T('common.error'), true);
         }
     } catch (e) {
-        showProfileFeedback('Connection error', true);
+        showProfileFeedback(T('auth.connectionError'), true);
     } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="ph-bold ph-lock"></i> Change Password';
+        btn.innerHTML = `<i class="ph-bold ph-lock"></i> ${T('profile.changePassword')}`;
     }
 }
 
@@ -193,11 +201,48 @@ export async function uploadProfileAvatar(input) {
                 document.getElementById('profileAvatar').innerHTML =
                     `<img src="${state.API_URL}${data.url}" class="w-full h-full object-cover">`;
                 input.value = '';
-                showProfileFeedback('✅ Photo updated');
+                showProfileFeedback(`✅ ${T('profile.photoUpdated')}`);
             }
         }
     } catch (e) {
-        showProfileFeedback('Error uploading image', true);
+        showProfileFeedback(T('recipe.errorUploadImage'), true);
+    }
+}
+
+// --- Restore Example Recipes ---
+export async function restoreExamples() {
+    const btn = document.getElementById('restoreExamplesBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<i class="ph-bold ph-spinner animate-spin"></i>`;
+
+    try {
+        const res = await authFetch(`${state.API_URL}/api/examples/restore`, {
+            method: 'POST'
+        });
+
+        if (res.ok) {
+            btn.innerHTML = `<i class="ph-bold ph-check"></i> <span>${T('common.done') || 'Done'}</span>`;
+            btn.className = 'px-4 py-1.5 bg-green-500 text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap';
+            // Reload recipes
+            if (window.loadRecipes) window.loadRecipes();
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = `<span data-i18n="settings.restoreExamples">${T('settings.restoreExamples') || 'Restore'}</span>`;
+                btn.className = 'px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap';
+            }, 3000);
+        } else {
+            const err = await res.json();
+            btn.innerHTML = `<span>${err.detail || T('common.error') || 'Error'}</span>`;
+            btn.className = 'px-4 py-1.5 bg-red-500 text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap';
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = `<span data-i18n="settings.restoreExamples">${T('settings.restoreExamples') || 'Restore'}</span>`;
+                btn.className = 'px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap';
+            }, 3000);
+        }
+    } catch (e) {
+        btn.disabled = false;
+        btn.innerHTML = `<span data-i18n="settings.restoreExamples">${T('settings.restoreExamples') || 'Restore'}</span>`;
     }
 }
 
@@ -211,3 +256,4 @@ window.closeProfileModal = closeProfileModal;
 window.saveProfile = saveProfile;
 window.changePassword = changePassword;
 window.uploadProfileAvatar = uploadProfileAvatar;
+window.restoreExamples = restoreExamples;

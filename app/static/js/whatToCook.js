@@ -4,6 +4,7 @@
 
 import * as state from './state.js';
 import { formatQuantity } from './calculator.js';
+import { T } from './i18n.js';
 
 export function addWtcIngredient(value) {
     const input = document.getElementById('wtcInput');
@@ -32,7 +33,7 @@ export function renderWtcPills() {
     const container = document.getElementById('wtcSelectedPills');
 
     if (!state.wtcIngredients.length) {
-        container.innerHTML = '<span class="text-xs text-gray-400 py-2">Add ingredients to see suggestions...</span>';
+        container.innerHTML = `<span class="text-xs text-gray-400 py-2">${T('wtc.addIngredients')}</span>`;
         document.getElementById('wtcResults').classList.add('hidden');
         return;
     }
@@ -155,12 +156,12 @@ export function renderWtcResults(results) {
 
     if (!results.length) {
         resultsSection.classList.remove('hidden');
-        document.getElementById('wtcResultCount').textContent = 'No results';
+        document.getElementById('wtcResultCount').textContent = T('wtc.noResults');
         container.innerHTML = `
             <div class="text-center py-10 text-gray-400">
                 <i class="ph-bold ph-smiley-sad text-4xl mb-3"></i>
-                <p>No recipes found with those ingredients.</p>
-                <p class="text-xs mt-1">Try adding more ingredients.</p>
+                <p>${T('wtc.noRecipesFound')}</p>
+                <p class="text-xs mt-1">${T('wtc.tryAddMore')}</p>
             </div>
         `;
         return;
@@ -182,13 +183,13 @@ export function renderWtcResults(results) {
 
         const missingPreview = r.missingIngs.length > 0
             ? `<div class="mt-2 flex flex-wrap gap-1">
-                <span class="text-xs text-gray-400 mr-1">Missing:</span>
+                <span class="text-xs text-gray-400 mr-1">${T('wtc.missing')}:</span>
                 ${r.missingIngs.slice(0, 4).map(m =>
                     `<span class="text-xs bg-red-50 dark:bg-red-900/20 text-red-400 px-2 py-0.5 rounded-full">${m.name || m.text}</span>`
                 ).join('')}
                 ${r.missingIngs.length > 4 ? `<span class="text-xs text-gray-400">+${r.missingIngs.length - 4} more</span>` : ''}
                </div>`
-            : '<div class="mt-1"><span class="text-xs text-green-500 font-medium">✓ You have all ingredients</span></div>';
+            : `<div class="mt-1"><span class="text-xs text-green-500 font-medium">✓ ${T('wtc.haveAllIngredients')}</span></div>`;
 
         const matchedHtml = r.matchedIngs.map(ing => {
             const qty = ing.quantity ? formatQuantity(ing.quantity * multiplier) : '';
@@ -239,7 +240,7 @@ export function renderWtcResults(results) {
                 <div id="wtcExpand_${r.recipe.id}" class="hidden border-t border-gray-200 dark:border-gray-700">
                     <div class="flex items-center justify-between bg-white/50 dark:bg-gray-800/50 px-5 py-3">
                         <span class="text-sm font-bold text-gray-700 dark:text-gray-300">
-                            <i class="ph-bold ph-users text-orange-500"></i> Servings:
+                            <i class="ph-bold ph-users text-orange-500"></i> ${T('calc.servings')}
                         </span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="event.stopPropagation(); adjustWtcPortions(${r.recipe.id}, -1)"
@@ -271,12 +272,12 @@ export function renderWtcResults(results) {
                         <button onclick="event.stopPropagation(); addWtcToShoppingList(${r.recipe.id})"
                             class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm">
                             <i class="ph-bold ph-shopping-cart"></i>
-                            Add ${r.missingIngs.length} missing item${r.missingIngs.length !== 1 ? 's' : ''} to Shopping List
+                            ${T('wtc.addMissingToList', {n: r.missingIngs.length})}
                         </button>
                     </div>` : `
                     <div class="px-5 py-3 border-t border-gray-200 dark:border-gray-700">
                         <div class="text-center text-sm text-green-600 font-medium py-2">
-                            <i class="ph-bold ph-confetti"></i> You can cook this recipe right now!
+                            <i class="ph-bold ph-confetti"></i> ${T('wtc.canCookNow')}
                         </div>
                     </div>`}
                 </div>

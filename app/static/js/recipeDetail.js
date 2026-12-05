@@ -6,6 +6,7 @@
 import * as state from './state.js';
 import { authFetch } from './api.js';
 import { loadRecipeMemories } from './memories.js';
+import { T } from './i18n.js';
 
 // ============ READING VIEW ============
 
@@ -59,9 +60,9 @@ function renderRecipeDetail(r) {
     // --- Meta badges ---
     const metaItems = [];
     if (totalTime) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-clock text-orange-500"></i> ${fmtTime(totalTime)}</span>`);
-    if (r.servings) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-users text-orange-500"></i> ${r.servings} servings</span>`);
-    if (r.prep_time) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-knife text-orange-500"></i> Prep: ${fmtTime(r.prep_time)}</span>`);
-    if (r.cook_time) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-fire text-orange-500"></i> Cook: ${fmtTime(r.cook_time)}</span>`);
+    if (r.servings) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-users text-orange-500"></i> ${r.servings} ${T('detail.servings')}</span>`);
+    if (r.prep_time) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-knife text-orange-500"></i> ${T('detail.prep')} ${fmtTime(r.prep_time)}</span>`);
+    if (r.cook_time) metaItems.push(`<span class="flex items-center gap-1.5"><i class="ph-bold ph-fire text-orange-500"></i> ${T('detail.cookTime')} ${fmtTime(r.cook_time)}</span>`);
 
     // --- Rating ---
     const ratingHtml = r.rating > 0
@@ -77,8 +78,10 @@ function renderRecipeDetail(r) {
         ? r.categories.map(c => `<span class="inline-block text-xs bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-3 py-1.5 rounded-lg font-medium">${c.name}</span>`).join(' ')
         : '';
 
-    const tagsHtml = r.tags && r.tags.length > 0
-        ? r.tags.map(t => `<span class="inline-flex items-center text-xs px-3 py-1.5 rounded-full font-medium" style="background-color: ${t.color}20; color: ${t.color}; border: 1px solid ${t.color}40;">#${t.name}</span>`).join(' ')
+    // S73-B: hide the "Ejemplo"/"Example" tag — the EJEMPLO badge already marks it.
+    const _visibleTags = (r.tags || []).filter(t => t.name !== 'Ejemplo' && t.name !== 'Example');
+    const tagsHtml = _visibleTags.length > 0
+        ? _visibleTags.map(t => `<span class="inline-flex items-center text-xs px-3 py-1.5 rounded-full font-medium" style="background-color: ${t.color}20; color: ${t.color}; border: 1px solid ${t.color}40;">#${t.name}</span>`).join(' ')
         : '';
 
     // --- Ingredients with checkboxes ---
@@ -111,7 +114,7 @@ function renderRecipeDetail(r) {
     const additionalImagesHtml = r.images && r.images.length > 0
         ? `<div class="mt-8">
             <h3 class="font-bold text-gray-700 dark:text-gray-300 mb-4 flex items-center gap-2">
-                <i class="ph-bold ph-images text-orange-500"></i> Additional photos
+                <i class="ph-bold ph-images text-orange-500"></i> ${T('detail.additionalPhotos')}
             </h3>
             <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                 ${r.images.map(img => `
@@ -129,30 +132,30 @@ function renderRecipeDetail(r) {
     const sourceHtml = r.source_url
         ? `<div class="mt-6 p-4 bg-blue-50 dark:bg-blue-900/10 rounded-xl border border-blue-200 dark:border-blue-800/30">
             <a href="${r.source_url}" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 text-sm hover:underline flex items-center gap-2">
-                <i class="ph-bold ph-globe"></i> View original recipe
+                <i class="ph-bold ph-globe"></i> ${T('detail.viewOriginal')}
             </a>
            </div>`
         : '';
 
     container.innerHTML = `
-        <!-- Header: Action buttons -->
-        <div class="flex items-center justify-between mb-6">
-            <button onclick="showView('recipes')" class="flex items-center gap-2 text-gray-500 hover:text-orange-500 transition-colors">
+        <!-- Header: Action buttons (responsive — wraps + icon-only on mobile so nothing gets cut off) -->
+        <div class="flex items-center justify-between gap-2 mb-6 flex-wrap">
+            <button onclick="showView('recipes')" class="flex items-center gap-2 text-gray-500 hover:text-orange-500 transition-colors shrink-0" title="${T('detail.backToRecipes')}">
                 <i class="ph-bold ph-arrow-left text-xl"></i>
-                <span class="text-sm font-medium">Back to Recipes</span>
+                <span class="text-sm font-medium hidden sm:inline">${T('detail.backToRecipes')}</span>
             </button>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap justify-end gap-2">
                 ${steps.length > 0 ? `
-                <button onclick="startCookingMode(${r.id})" class="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-md hover:shadow-lg">
-                    <i class="ph-bold ph-cooking-pot"></i> Cook
+                <button onclick="startCookingMode(${r.id})" class="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-md hover:shadow-lg" title="${T('detail.cook')}">
+                    <i class="ph-bold ph-cooking-pot"></i> <span class="hidden sm:inline">${T('detail.cook')}</span>
                 </button>` : ''}
-                <button onclick="shareRecipe(${r.id})" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-md hover:shadow-lg">
-                    <i class="ph-bold ph-share-network"></i> Share
+                <button onclick="shareRecipe(${r.id})" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all shadow-md hover:shadow-lg" title="${T('detail.share')}">
+                    <i class="ph-bold ph-share-network"></i> <span class="hidden sm:inline">${T('detail.share')}</span>
                 </button>
-                <button onclick="editRecipeFromDetail(${r.id})" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors">
-                    <i class="ph-bold ph-pencil-simple"></i> Edit
+                <button onclick="editRecipeFromDetail(${r.id})" class="bg-orange-500 hover:bg-orange-600 text-white px-3 sm:px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors" title="${T('recipe.edit')}">
+                    <i class="ph-bold ph-pencil-simple"></i> <span class="hidden sm:inline">${T('recipe.edit')}</span>
                 </button>
-                <button id="detailFavBtn" onclick="toggleFavorite(${r.id}, ${r.is_favorite})" class="p-2 rounded-xl transition-colors ${r.is_favorite ? 'bg-orange-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 hover:text-orange-500'}">
+                <button id="detailFavBtn" onclick="toggleFavorite(${r.id}, ${r.is_favorite})" class="p-2 rounded-xl transition-colors ${r.is_favorite ? 'bg-orange-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-400 hover:text-orange-500'}" title="${T('nav.favorites')}">
                     <i class="ph-fill ph-heart text-xl"></i>
                 </button>
             </div>
@@ -163,6 +166,7 @@ function renderRecipeDetail(r) {
 
         <!-- Rating + Categories + Tags -->
         <div class="flex flex-wrap items-center gap-3 mb-6">
+            ${r.is_example ? `<span class="inline-flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-bold bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400"><i class="ph-bold ph-sparkle"></i> ${T('recipe.exampleBadge')}</span>` : ''}
             ${ratingHtml}
             ${categoriesHtml}
             ${tagsHtml}
@@ -183,11 +187,11 @@ function renderRecipeDetail(r) {
             <div class="lg:col-span-1">
                 <div class="bg-orange-50 dark:bg-orange-900/10 rounded-2xl p-5 border border-orange-200 dark:border-orange-800/30 sticky top-4">
                     <h2 class="font-bold text-lg text-gray-800 dark:text-white mb-4 flex items-center gap-2">
-                        <i class="ph-bold ph-list text-orange-500"></i> Ingredients
+                        <i class="ph-bold ph-list text-orange-500"></i> ${T('recipe.ingredients')}
                         ${ingredients.length > 0 ? `<span class="text-xs text-gray-400 font-normal">(${ingredients.length})</span>` : ''}
                     </h2>
                     <div class="divide-y divide-orange-200/50 dark:divide-orange-800/20">
-                        ${ingredientsHtml || '<p class="text-sm text-gray-400 py-2">No ingredients</p>'}
+                        ${ingredientsHtml || `<p class="text-sm text-gray-400 py-2">${T('detail.noIngredients')}</p>`}
                     </div>
                 </div>
             </div>
@@ -195,11 +199,11 @@ function renderRecipeDetail(r) {
             <!-- Steps -->
             <div class="lg:col-span-2">
                 <h2 class="font-bold text-lg text-gray-800 dark:text-white mb-4 flex items-center gap-2">
-                    <i class="ph-bold ph-list-numbers text-orange-500"></i> Instructions
-                    ${steps.length > 0 ? `<span class="text-xs text-gray-400 font-normal">(${steps.length} steps)</span>` : ''}
+                    <i class="ph-bold ph-list-numbers text-orange-500"></i> ${T('recipe.steps')}
+                    ${steps.length > 0 ? `<span class="text-xs text-gray-400 font-normal">(${steps.length} ${T('recipe.steps')})</span>` : ''}
                 </h2>
                 <div>
-                    ${stepsHtml || '<p class="text-sm text-gray-400 py-2">No instructions</p>'}
+                    ${stepsHtml || `<p class="text-sm text-gray-400 py-2">${T('detail.noInstructions')}</p>`}
                 </div>
             </div>
         </div>
@@ -292,9 +296,29 @@ function startCookingMode(recipeId) {
         `<div class="w-2.5 h-2.5 rounded-full transition-all ${i === 0 ? 'bg-orange-500 scale-125' : 'bg-gray-600'}" id="cookingDot-${i}"></div>`
     ).join('');
 
+    // Localized labels + ingredient count on the toggle / panel
+    const ingCount = cookingIngredients.length;
+    const toggleLabel = document.getElementById('cookingIngredientsToggleLabel');
+    const panelTitle = document.getElementById('cookingIngredientsPanelTitle');
+    const countBadge = document.getElementById('cookingIngredientsCount');
+    if (toggleLabel) toggleLabel.textContent = T('recipe.ingredients');
+    if (panelTitle) panelTitle.textContent = T('recipe.ingredients');
+    if (countBadge) countBadge.textContent = ingCount || '';
+
     // Show overlay
     document.getElementById('cookingModeOverlay').classList.remove('hidden');
-    document.getElementById('cookingIngredientsPanel').classList.remove('hidden');
+
+    // Ingredients panel: open by default on desktop (≥640px, the `sm` breakpoint
+    // where the panel becomes a fixed-width side panel), COLLAPSED on mobile so the
+    // steps stay visible (S72 — 99% of traffic is mobile). User opens it on demand.
+    // Threshold matches the CSS `w-full sm:w-80` so desktop = pre-F11.5 layout (S73).
+    const ingPanel = document.getElementById('cookingIngredientsPanel');
+    if (window.innerWidth >= 640) {
+        ingPanel.classList.remove('hidden');
+    } else {
+        ingPanel.classList.add('hidden');
+    }
+    _updateCookingIngredientsCaret();
 
     // Request Wake Lock
     requestWakeLock();
@@ -313,7 +337,7 @@ function renderCookingStep() {
     const step = cookingSteps[cookingCurrentStep];
     const total = cookingSteps.length;
 
-    document.getElementById('cookingStepLabel').textContent = `Step ${cookingCurrentStep + 1} of ${total}`;
+    document.getElementById('cookingStepLabel').textContent = T('cooking.stepOf', {current: cookingCurrentStep + 1, total: total});
     document.getElementById('cookingStepText').textContent = step;
 
     // Progress
@@ -332,10 +356,10 @@ function renderCookingStep() {
     document.getElementById('cookingBtnPrev').style.visibility = cookingCurrentStep === 0 ? 'hidden' : 'visible';
     const nextBtn = document.getElementById('cookingBtnNext');
     if (cookingCurrentStep === total - 1) {
-        nextBtn.innerHTML = '<i class="ph-bold ph-check-circle"></i> Done!';
+        nextBtn.innerHTML = `<i class="ph-bold ph-check-circle"></i> ${T('cooking.done')}`;
         nextBtn.onclick = () => closeCookingMode();
     } else {
-        nextBtn.innerHTML = 'Next <i class="ph-bold ph-arrow-right"></i>';
+        nextBtn.innerHTML = `${T('cooking.next')} <i class="ph-bold ph-arrow-right"></i>`;
         nextBtn.onclick = () => cookingNextStep();
     }
 
@@ -345,7 +369,7 @@ function renderCookingStep() {
     const minMatch = step.match(/(\d+)\s*min/i);
     if (minMatch) {
         cookingTimerSeconds = parseInt(minMatch[1]) * 60;
-        document.getElementById('cookingTimerLabel').textContent = `Timer: ${minMatch[1]} min`;
+        document.getElementById('cookingTimerLabel').textContent = `${T('cooking.timer')} ${minMatch[1]} min`;
         timerDiv.classList.remove('hidden');
         document.getElementById('cookingTimerBtn').disabled = false;
         document.getElementById('cookingTimerBtn').className = 'bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 transition-colors';
@@ -370,6 +394,15 @@ function cookingPrevStep() {
 
 function toggleCookingIngredients() {
     document.getElementById('cookingIngredientsPanel').classList.toggle('hidden');
+    _updateCookingIngredientsCaret();
+}
+
+function _updateCookingIngredientsCaret() {
+    const panel = document.getElementById('cookingIngredientsPanel');
+    const caret = document.getElementById('cookingIngredientsCaret');
+    if (!panel || !caret) return;
+    const open = !panel.classList.contains('hidden');
+    caret.classList.toggle('rotate-180', open);
 }
 
 // --- Timer ---
@@ -397,7 +430,7 @@ function startCookingTimer() {
         remaining--;
         if (remaining <= 0) {
             stopCookingTimer();
-            label.textContent = "Time's up!";
+            label.textContent = T('cooking.timesUp');
             btn.className = 'bg-green-500 text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2';
             // Sound notification
             try {
@@ -501,8 +534,8 @@ async function shareRecipe(recipeId) {
                     <button onclick="shareRecipeTo('telegram', ${recipeId})" class="w-10 h-10 rounded-full bg-blue-500 hover:bg-blue-600 text-white flex items-center justify-center transition-colors" title="Telegram">
                         <i class="ph-bold ph-telegram-logo text-lg"></i>
                     </button>
-                    <button onclick="shareRecipeTo('twitter', ${recipeId})" class="w-10 h-10 rounded-full bg-gray-800 hover:bg-gray-900 text-white flex items-center justify-center transition-colors" title="X / Twitter">
-                        <i class="ph-bold ph-x-logo text-lg"></i>
+                    <button onclick="shareRecipeTo('twitter', ${recipeId})" class="w-10 h-10 rounded-full bg-black hover:bg-gray-900 text-white flex items-center justify-center transition-colors" title="X / Twitter">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
                     </button>
                     <button onclick="shareRecipeTo('facebook', ${recipeId})" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-colors" title="Facebook">
                         <i class="ph-bold ph-facebook-logo text-lg"></i>
@@ -596,7 +629,9 @@ function shareRecipeTo(platform, recipeId) {
         telegram: shareUrl
             ? `https://t.me/share/url?url=${encodedUrl}&text=${encodeURIComponent(title + ' — Shared with Zest')}`
             : `https://t.me/share/url?text=${encodedText}`,
-        twitter: `https://twitter.com/intent/tweet?text=${encodedText}`,
+        twitter: shareUrl
+            ? `https://x.com/intent/tweet?text=${encodeURIComponent(title + ' — Shared with Zest')}&url=${encodedUrl}`
+            : `https://x.com/intent/tweet?text=${encodedText}`,
         facebook: shareUrl
             ? `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodeURIComponent(title + ' — Shared with Zest')}`
             : `https://www.facebook.com/sharer/sharer.php?quote=${encodedText}`,
@@ -668,3 +703,4 @@ window.generateRecipeShareLink = generateRecipeShareLink;
 window.copyRecipeShareLink = copyRecipeShareLink;
 window.deleteRecipeShareLink = deleteRecipeShareLink;
 window.shareRecipeTo = shareRecipeTo;
+

@@ -37,10 +37,12 @@
 ---
 
 <p align="center">
+  <!-- TODO v2.2.0: re-record — probably still shows the old 12-example grid -->
   <img src="screenshots/zest-demo.gif" width="720" alt="Zest Demo — Recipes, Memories, Moment Cards">
 </p>
 
 <p align="center">
+  <!-- TODO v2.2.0: replace — shows 12 examples with the #Example tag (now 4 examples with an EXAMPLE badge) -->
   <img src="screenshots/grid.png" width="720" alt="Recipe Collection — Dark Mode">
 </p>
 
@@ -72,7 +74,7 @@ Every recipe manager out there treats food like data: title, ingredients, steps,
 | 📸 | **Memories** | Photo diary entries linked to recipes. EXIF support, GPS metadata, multi-photo upload. |
 | 🎴 | **Moment Cards** | Auto-generated social cards (1080×1080, 1080×1920, 1200×630) from your memories. |
 | 📚 | **Cookbooks** | Curated collections with custom covers. Share via link or export as PDF. |
-| 🔗 | **Sharing** | Public links for cookbooks. Recipients don't need an account. |
+| 🔗 | **Sharing** | Public links for recipes, memories and cookbooks — previews on WhatsApp, Telegram, X and Facebook show your Moment Card. Recipients don't need an account. |
 | 🛒 | **Shopping List** | Add ingredients from any recipe, scaled to your portions. Combine multiple recipes. |
 | ⚖️ | **Portion Calculator** | Scale any recipe from 1 to 100 servings. Fractions displayed beautifully (½, ¼, ⅓). |
 | 👨‍🍳 | **Cooking Mode** | Full-screen step-by-step with auto-detected timers, Wake Lock, and ingredient panel. |
@@ -82,11 +84,45 @@ Every recipe manager out there treats food like data: title, ingredients, steps,
 | 🌙 | **Dark Mode** | Full dark theme. Respects your preference. |
 | 📱 | **Mobile Friendly** | Responsive design for desktop and mobile. |
 | 🔒 | **Auth + Rate Limiting** | JWT auth, bcrypt passwords, rate-limited endpoints. |
-| 🍎 | **iPhone Photos** | HEIC/HEIF support out of the box. |
+| 🍎 | **iPhone Photos** | HEIC/HEIF support out of the box — date and place are read from the photo, even for HEIC. |
+| 🌍 | **Languages** | English and Spanish. Adding a language is one JSON file — see [Translations](#translations--contributing-a-language). |
 
 ---
 
 ## Quickstart
+
+### Option A — run the published image (from v2.2.0)
+
+Multi-arch image (amd64 + arm64: PCs, servers, Raspberry Pi 4/5, most NAS):
+
+<!-- TODO v2.2.0: replace DOCKERHUB_USER with the real Docker Hub user once the repository exists -->
+```bash
+docker run -d --name zest --restart unless-stopped -p 8000:8000 \
+  -e ZEST_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" \
+  -v "$PWD/zest-data:/app/data" \
+  -v "$PWD/zest-uploads:/app/app/static/uploads" \
+  DOCKERHUB_USER/zest:latest
+```
+
+Or with Docker Compose — save this as `docker-compose.yml` and run `docker compose up -d`:
+
+```yaml
+services:
+  zest:
+    image: DOCKERHUB_USER/zest:latest   # or pin a version, e.g. :2.2.0
+    container_name: zest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./uploads:/app/app/static/uploads
+    environment:
+      - ZEST_SECRET_KEY=${ZEST_SECRET_KEY:-}
+      - ALLOW_PUBLIC_REGISTRATION=${ALLOW_PUBLIC_REGISTRATION:-true}
+```
+
+### Option B — build from source
 
 ```bash
 git clone https://github.com/MartinSantosT/myzest.git
@@ -97,7 +133,7 @@ docker compose up -d
 
 Open **http://localhost:8000** and that's it. First-time setup takes about 30 seconds.
 
-**First launch:** when you visit a fresh Zest install, the server detects there are no users yet and redirects you to `/welcome` — a one-time setup screen. The first user that registers becomes admin and gets 12 example recipes with photos to explore.
+**First launch:** when you visit a fresh Zest install, the server detects there are no users yet and redirects you to `/welcome` — a one-time setup screen. The first user that registers becomes admin and gets 4 example recipes (with photos, a cookbook and two memories) in the language of the browser, marked with an EXAMPLE badge. They don't count in your stats, and you can delete them anytime.
 
 ### Generate a secure secret key
 
@@ -128,7 +164,8 @@ myzest/
 │       ├── index.html        # SPA frontend
 │       ├── shared.html       # Public cookbook viewer
 │       ├── uploads/          # User photos (volume-mounted)
-│       └── js/               # 26 ES modules
+│       ├── locales/          # One JSON file per language + index.json (manifest)
+│       └── js/               # ES modules
 │           ├── app.js        # Module orchestrator
 │           ├── api.js         # API client
 │           ├── recipes.js    # Recipe management
@@ -138,6 +175,7 @@ myzest/
 │           ├── calculator.js
 │           ├── whatToCook.js
 │           └── ...           # 18 more modules
+├── scripts/check_locales.py  # Translation checker (missing / extra keys per language)
 ├── tests/                    # pytest test suite
 ├── data/                     # SQLite database + backups (volume-mounted)
 ├── screenshots/              # Repo screenshots (excluded from Docker image)
@@ -153,7 +191,7 @@ myzest/
 
 **Stack:** FastAPI · SQLAlchemy · SQLite · Pillow · ReportLab · Vanilla JS (ES Modules) · Tailwind CSS
 
-No frontend build step. No webpack. No node_modules. The frontend is a single HTML file with 26 ES modules loaded natively by the browser.
+No frontend build step. No webpack. No node_modules. The frontend is a single HTML file with ES modules loaded natively by the browser.
 
 ---
 
@@ -174,7 +212,7 @@ All configuration is done through environment variables in `.env`:
 | `./data:/app/data` | SQLite database, automatic backups, the `.secret_key` fallback file |
 | `./app/static/uploads:/app/app/static/uploads` | User-uploaded photos (recipes, memories, cookbook covers, avatars) |
 
-For a complete file-system backup, snapshot **both** paths. The in-app backup feature (Settings → Backups) packages them into a single ZIP automatically.
+For a complete file-system backup, snapshot **both** paths. The in-app backup feature (Settings → Backups, admin only) packages them into a single ZIP automatically.
 
 ### Ports
 
@@ -188,6 +226,15 @@ ports:
 ---
 
 ## Updating
+
+**Published image:**
+
+```bash
+docker compose pull && docker compose up -d
+# or, with plain docker run: docker pull DOCKERHUB_USER/zest:latest, then remove and re-run the container
+```
+
+**Built from source:**
 
 ```bash
 cd myzest
@@ -204,15 +251,17 @@ docker compose down && docker compose up -d --build
 
 **Belt and suspenders:** Zest also creates an automatic backup before any in-app restore (Settings → Backups). For peace of mind on a major upgrade, you can manually export a full backup ZIP first via Settings → Backups → "Export full backup".
 
-**Pinning to a specific version** (optional): instead of `git pull`, run `git fetch --tags && git checkout v2.1.3` to lock to a known good release. Use `git checkout main && git pull` to come back to the latest.
+**Pinning to a specific version** (optional): with the image, use a version tag (`DOCKERHUB_USER/zest:2.2.0`) instead of `latest`. From source, run `git fetch --tags && git checkout v2.2.0`; use `git checkout main && git pull` to come back to the latest.
 
-**How do I know there is a new version?** When the running app version differs from the version stored in your browser, Zest shows an orange banner in the bottom-right of `/app` saying *"New version available (vX.Y.Z) — Reload"*. Clicking Reload refreshes the page so the new client assets are loaded.
+**How do I know there is a new version?** When the admin opens `/app`, the server compares its version with the latest release published on GitHub (one request to the GitHub API, cached for an hour) and, if there is a newer one, shows an orange banner in the bottom-right with links to the release notes and to these update instructions. "Later" hides it for 24 hours. Regular users never see it.
 
 ---
 
 ## Backups
 
 Zest includes a built-in backup system accessible from **Settings → Backups**:
+
+Backups, full exports and full imports act on the whole instance, so they are **admin only**. Every user can export and import their own recipes as JSON.
 
 - **Automatic backups** — Configure frequency (12h / 24h / 7 days) and retention count
 - **Manual backups** — One-click database + images export as `.zip`
@@ -291,9 +340,29 @@ Perfect for **Uptime Kuma**, **Healthchecks.io**, or any monitoring tool.
 
 ---
 
+## Translations / Contributing a language
+
+Every text of the interface lives in one JSON file per language, in [`app/static/locales/`](app/static/locales/). To add a language (say, French):
+
+1. Copy `en.json` to `fr.json` (use the [ISO 639-1](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) code; a region is fine too, like `pt-BR.json`).
+2. Translate the values, never the keys. Keep the `{placeholders}` and any HTML tags (`<strong>`, `<br>`) as they are.
+3. Add one line to [`index.json`](app/static/locales/index.json), with the code and the name of the language in that language:
+   ```json
+   { "code": "fr", "name": "Français" }
+   ```
+4. Check it — it lists missing keys, extra keys and broken placeholders:
+   ```bash
+   python scripts/check_locales.py fr
+   ```
+5. Restart Zest, pick the language in **Settings → Language**, have a look, and open a pull request.
+
+Missing keys are not fatal: anything not yet translated shows in English, so a partial translation is already useful. Browsers set to that language get it automatically on their first visit.
+
+---
+
 ## Contributing
 
-Found a bug or have a feature idea? Open an issue or submit a PR — contributions are welcome.
+Found a bug or have a feature idea? Open an issue or submit a PR — contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

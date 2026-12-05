@@ -11,7 +11,7 @@ import * as state from './state.js';
 import './api.js';
 
 // --- i18n (must load early) ---
-import { translatePage, initLangButton } from './i18n.js';
+import { translatePage, T, initLangButton } from './i18n.js';
 
 // --- Leaf Modules ---
 import { updateThemeButton } from './theme.js';
@@ -63,7 +63,13 @@ import './scraper.js';
 // ============================================
 
 // Init sidebar layout
-window.addEventListener('DOMContentLoaded', () => {
+// S81: i18n.js loads its language files with a top-level await, so this module may
+// evaluate AFTER DOMContentLoaded has already fired — run now if the DOM is ready.
+function onDomReady(fn) {
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', fn, { once: true });
+    else fn();
+}
+onDomReady(() => {
     initSidebar();
 });
 
@@ -113,10 +119,10 @@ async function maybeCheckForUpdate() {
         banner.className = 'fixed bottom-4 right-4 z-[200] bg-orange-500 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2 text-sm font-medium max-w-md';
         const releaseUrl = data.release_url || 'https://github.com/MartinSantosT/myzest/releases';
         banner.innerHTML = `
-            <span>🍊 Zest <strong>${data.latest}</strong> is available (you are on ${data.current})</span>
-            <a href="${releaseUrl}" target="_blank" rel="noopener" class="bg-white text-orange-600 px-3 py-1 rounded-lg font-bold hover:bg-orange-100 whitespace-nowrap">Release notes</a>
-            <a href="https://github.com/MartinSantosT/myzest/blob/main/MANUAL.md#updating-zest-to-a-new-version" target="_blank" rel="noopener" class="bg-white/20 text-white px-3 py-1 rounded-lg font-medium hover:bg-white/30 whitespace-nowrap">How to update</a>
-            <button onclick="localStorage.setItem('zest_update_snooze_until', String(Date.now() + 24*60*60*1000)); this.parentElement.remove();" class="text-white/70 hover:text-white ml-1 text-xs whitespace-nowrap" title="Hide for 24 hours">Later</button>
+            <span>🍊 ${T('update.available', { latest: data.latest, current: data.current })}</span>
+            <a href="${releaseUrl}" target="_blank" rel="noopener" class="bg-white text-orange-600 px-3 py-1 rounded-lg font-bold hover:bg-orange-100 whitespace-nowrap">${T('update.releaseNotes')}</a>
+            <a href="https://github.com/MartinSantosT/myzest/blob/main/MANUAL.md#updating-zest-to-a-new-version" target="_blank" rel="noopener" class="bg-white/20 text-white px-3 py-1 rounded-lg font-medium hover:bg-white/30 whitespace-nowrap">${T('update.howTo')}</a>
+            <button onclick="localStorage.setItem('zest_update_snooze_until', String(Date.now() + 24*60*60*1000)); this.parentElement.remove();" class="text-white/70 hover:text-white ml-1 text-xs whitespace-nowrap" title="${T('update.laterTitle')}">${T('update.later')}</button>
         `;
         document.body.appendChild(banner);
     } catch (e) {

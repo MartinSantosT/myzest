@@ -6,6 +6,12 @@
     <title>Zest | Cooking</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍊</text></svg>">
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- S81 i18n: version of app/static/locales (cache-buster) + hide the page until
+         the language file is loaded and applied (no flash of raw keys or wrong language).
+         The 3s timeout is a safety net: the page is never left hidden. -->
+    <meta name="zest-locales-v" content="__LOCALES_V__">
+    <style>html.i18n-pending body { visibility: hidden; }</style>
+    <script>document.documentElement.classList.add('i18n-pending');setTimeout(function(){document.documentElement.classList.remove('i18n-pending');},3000);</script>
 
     <!-- SETTINGS MODAL -->
     <div id="settingsModal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-4 opacity-0 transition-opacity duration-200">
@@ -14,7 +20,7 @@
             <div class="bg-gradient-to-r from-orange-500 to-red-500 p-6 flex justify-between items-center shrink-0">
                 <div class="flex items-center gap-3">
                     <div class="text-white text-2xl"><i class="ph-bold ph-gear"></i></div>
-                    <h2 class="text-2xl font-black text-white">Settings</h2>
+                    <h2 class="text-2xl font-black text-white" data-i18n="settings.title">Settings</h2>
                 </div>
                 <button onclick="closeSettingsModal()" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-colors">
                     <i class="ph-bold ph-x text-2xl"></i>
@@ -23,15 +29,15 @@
 
             <div class="flex-1 overflow-y-auto p-6 space-y-3">
 
-                <!-- ═══ 1. DARK MODE (inline toggle — no expand) ═══ -->
+                <!-- ═══ 1. DARK MODE (inline toggle) ═══ -->
                 <div class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="p-2 bg-gray-100 dark:bg-gray-600 rounded-lg">
                             <i id="settingsThemeIcon" class="ph-fill ph-moon text-xl text-orange-500"></i>
                         </div>
                         <div>
-                            <h4 class="font-bold text-gray-800 dark:text-white text-sm">Dark Mode</h4>
-                            <p id="settingsThemeLabel" class="text-xs text-gray-500 dark:text-gray-400">Off</p>
+                            <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="nav.darkMode">Dark Mode</h4>
+                            <p id="settingsThemeLabel" class="text-xs text-gray-500 dark:text-gray-400" data-i18n="settings.off">Off</p>
                         </div>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
@@ -40,58 +46,53 @@
                     </label>
                 </div>
 
-                <!-- ═══ 2. LANGUAGE (inline toggle — no expand) ═══ -->
+                <!-- ═══ 2. LANGUAGE (selector built from app/static/locales/index.json) ═══ -->
                 <div class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <div class="p-2 bg-gray-100 dark:bg-gray-600 rounded-lg">
                             <i class="ph-bold ph-translate text-xl text-orange-500"></i>
                         </div>
                         <div>
-                            <h4 class="font-bold text-gray-800 dark:text-white text-sm">Language</h4>
-                            <p id="settingsLangLabel" class="text-xs text-gray-500 dark:text-gray-400">English</p>
+                            <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="settings.language">Language</h4>
+                            <p id="settingsLangLabel" class="text-xs text-gray-500 dark:text-gray-400" data-i18n="settings.langName">English</p>
                         </div>
                     </div>
-                    <button onclick="toggleAppLang()" id="settingsLangBtn"
-                        class="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-lg transition-colors">
-                        <span id="langToggleBtnText">ES</span>
-                    </button>
+                    <select id="settingsLangSelect" data-lang-select onchange="changeAppLang(this.value)" aria-label="Language"
+                        class="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-lg transition-colors cursor-pointer focus:outline-none focus:ring-2"
+                        style="border: 0; max-width: 11rem;">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                    </select>
                 </div>
 
-                <!-- ═══ 3. BACKUP (collapsible) ═══ -->
-                <div class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden">
+                <!-- ═══ 3. BACKUP (collapsible) — admin only ═══ -->
+                <div data-admin-only class="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl overflow-hidden">
                     <button onclick="toggleSettingsSection('backup')" class="w-full p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors">
                         <div class="flex items-center gap-3">
                             <div class="p-2 bg-gray-100 dark:bg-gray-600 rounded-lg">
                                 <i class="ph-bold ph-shield-check text-xl text-orange-500"></i>
                             </div>
                             <div class="text-left">
-                                <h4 class="font-bold text-gray-800 dark:text-white text-sm">Automatic Backup</h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">Protect your recipes with periodic backups</p>
+                                <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="backup.automatic">Automatic Backup</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="settings.backupDesc">Protect your recipes with periodic backups</p>
                             </div>
                         </div>
                         <i id="settingsChevronBackup" class="ph-bold ph-caret-down text-gray-400 transition-transform duration-200"></i>
                     </button>
                     <div id="settingsPanelBackup" class="hidden border-t border-gray-200 dark:border-gray-600 p-4 space-y-4">
-                        <!-- Status of last backup -->
                         <div id="backupLastStatus" class="hidden p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg text-sm text-gray-600 dark:text-gray-300"></div>
-
-                        <!-- Toggle activation -->
                         <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl">
-                            <div>
-                                <h4 class="font-bold text-gray-800 dark:text-white text-sm">Enable automatic backup</h4>
-                            </div>
+                            <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="backup.enabled">Enable automatic backup</h4>
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="backupEnabled" class="sr-only peer">
                                 <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
                             </label>
                         </div>
-
-                        <!-- Options (fade if disabled) -->
                         <div id="backupOptions" class="space-y-3 opacity-50 pointer-events-none">
                             <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg">
                                 <div class="flex items-center gap-2">
                                     <i class="ph-bold ph-clock text-gray-400"></i>
-                                    <span class="text-sm text-gray-700 dark:text-gray-300">Frequency</span>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="backup.frequency">Frequency</span>
                                 </div>
                                 <select id="backupFrequency" class="text-sm bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg px-3 py-1.5 text-gray-700 dark:text-gray-200">
                                     <option value="12">Every 12 hours</option>
@@ -102,7 +103,7 @@
                             <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg">
                                 <div class="flex items-center gap-2">
                                     <i class="ph-bold ph-stack text-gray-400"></i>
-                                    <span class="text-sm text-gray-700 dark:text-gray-300">Keep latest</span>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="backup.maxKeep">Keep latest</span>
                                 </div>
                                 <select id="backupMaxKeep" class="text-sm bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-lg px-3 py-1.5 text-gray-700 dark:text-gray-200">
                                     <option value="3">3 backups</option>
@@ -114,7 +115,7 @@
                             <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg">
                                 <div class="flex items-center gap-2">
                                     <i class="ph-bold ph-image text-gray-400"></i>
-                                    <span class="text-sm text-gray-700 dark:text-gray-300">Include images</span>
+                                    <span class="text-sm text-gray-700 dark:text-gray-300" data-i18n="backup.includeImages">Include images</span>
                                 </div>
                                 <label class="relative inline-flex items-center cursor-pointer">
                                     <input type="checkbox" id="backupIncludeImages" checked class="sr-only peer">
@@ -122,22 +123,18 @@
                                 </label>
                             </div>
                         </div>
-
-                        <!-- Action buttons -->
                         <div class="flex gap-2">
                             <button id="backupSaveBtn" onclick="saveBackupConfig()"
-                                class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-4 rounded-lg transition-colors text-sm">
+                                class="flex-1 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 px-4 rounded-lg transition-colors text-sm" data-i18n="backup.saveConfig">
                                 Save configuration
                             </button>
                             <button id="backupNowBtn" onclick="backupNow()"
-                                class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2">
+                                class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-2" data-i18n="backup.createNow">
                                 <i class="ph-bold ph-download-simple"></i> Backup now
                             </button>
                         </div>
-
-                        <!-- List of existing backups -->
                         <div>
-                            <h4 class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2">Saved backups</h4>
+                            <h4 class="text-sm font-semibold text-gray-600 dark:text-gray-400 mb-2" data-i18n="backup.savedBackups">Saved backups</h4>
                             <div id="backupList" class="space-y-1.5 max-h-40 overflow-y-auto">
                                 <p class="text-sm text-gray-400 italic">Loading...</p>
                             </div>
@@ -153,22 +150,21 @@
                                 <i class="ph-bold ph-upload-simple text-xl text-orange-500"></i>
                             </div>
                             <div class="text-left">
-                                <h4 class="font-bold text-gray-800 dark:text-white text-sm">Export Data</h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">Download your recipes and database</p>
+                                <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="settings.export">Export Data</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="settings.exportDesc">Download your recipes and database</p>
                             </div>
                         </div>
                         <i id="settingsChevronExport" class="ph-bold ph-caret-down text-gray-400 transition-transform duration-200"></i>
                     </button>
                     <div id="settingsPanelExport" class="hidden border-t border-gray-200 dark:border-gray-600 p-4 space-y-3">
-                        <button onclick="exportDatabase()" class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-500 transition-all text-left group">
+                        <button data-admin-only onclick="exportDatabase()" class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-500 transition-all text-left group">
                             <div class="flex items-start gap-4">
                                 <div class="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-lg group-hover:bg-blue-200 transition-colors">
                                     <i class="ph-bold ph-database text-2xl text-blue-600 dark:text-blue-400"></i>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm">Complete Database + Images</h4>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Export everything in one ZIP file</p>
-                                    <p class="text-xs text-orange-600 dark:text-orange-400 mt-1">✓ Recommended for complete migration</p>
+                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm" data-i18n="export.fullBackup">Complete Database + Images</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="export.fullBackupDesc">Export everything in one ZIP file</p>
                                 </div>
                             </div>
                         </button>
@@ -178,8 +174,8 @@
                                     <i class="ph-bold ph-file-text text-2xl text-green-600 dark:text-green-400"></i>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm">Recipes in JSON (Portable)</h4>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Export only recipes in JSON format</p>
+                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm" data-i18n="export.recipesJson">Recipes in JSON (Portable)</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="export.recipesJsonDesc">Export only recipes in JSON format</p>
                                 </div>
                             </div>
                         </button>
@@ -194,21 +190,21 @@
                                 <i class="ph-bold ph-download-simple text-xl text-orange-500"></i>
                             </div>
                             <div class="text-left">
-                                <h4 class="font-bold text-gray-800 dark:text-white text-sm">Import Data</h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">Restore from backup or add recipes</p>
+                                <h4 class="font-bold text-gray-800 dark:text-white text-sm" data-i18n="settings.import">Import Data</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="settings.importDesc">Restore from backup or add recipes</p>
                             </div>
                         </div>
                         <i id="settingsChevronImport" class="ph-bold ph-caret-down text-gray-400 transition-transform duration-200"></i>
                     </button>
                     <div id="settingsPanelImport" class="hidden border-t border-gray-200 dark:border-gray-600 p-4 space-y-3">
-                        <div class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl p-4">
+                        <div data-admin-only class="w-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl p-4">
                             <div class="flex items-start gap-4 mb-3">
                                 <div class="p-3 bg-red-100 dark:bg-red-900/30 rounded-lg">
                                     <i class="ph-bold ph-database text-2xl text-red-600 dark:text-red-400"></i>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm">Import Complete ZIP</h4>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Replaces entire database and images</p>
+                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm" data-i18n="import.fullBackup">Import Complete ZIP</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="import.fullBackupDesc">Replaces entire database and images</p>
                                     <p class="text-xs text-red-600 dark:text-red-400 mt-1">⚠️ This will delete all current data</p>
                                 </div>
                             </div>
@@ -225,8 +221,8 @@
                                     <i class="ph-bold ph-file-text text-2xl text-purple-600 dark:text-purple-400"></i>
                                 </div>
                                 <div class="flex-1">
-                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm">Import Recipes JSON</h4>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Adds recipes from JSON to existing ones</p>
+                                    <h4 class="font-bold text-gray-800 dark:text-white mb-1 text-sm" data-i18n="import.recipesJson">Import Recipes JSON</h4>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400" data-i18n="import.recipesJsonDesc">Adds recipes from JSON to existing ones</p>
                                 </div>
                             </div>
                             <label class="block">
@@ -325,6 +321,13 @@
             #mainContent.content-expanded,
             #mainContent.content-collapsed {
                 margin-left: 0;
+            }
+            #sidebar.sidebar-collapsed {
+                transform: translateX(-100%);
+                width: 288px; /* keep full width so it slides in nicely */
+            }
+            #sidebar.sidebar-expanded {
+                transform: translateX(0);
             }
         }
 
@@ -429,6 +432,7 @@
                 <span class="font-medium text-sm text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white" data-i18n="nav.memories">Memories</span>
             </div>
 
+
             <div class="mt-4 mb-4 border-t border-gray-200 dark:border-gray-700"></div>
             <p class="px-2 text-xs font-bold text-gray-400 uppercase tracking-wider mb-2" data-i18n="nav.tools">Tools</p>
 
@@ -443,7 +447,7 @@
                 <div class="bg-white border border-gray-200 dark:bg-gray-700 dark:border-gray-600 p-2 rounded-lg text-orange-500 shadow-sm">
                     <i class="ph-bold ph-calculator text-xl"></i>
                 </div>
-                <span class="font-medium text-sm text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white" data-i18n="nav.calculator">Calculate Portions</span>
+                <span class="font-medium text-sm text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white" data-i18n="nav.calculator">Calculate portions</span>
             </div>
 
             <div id="navShoppingList" class="nav-item p-3 rounded-xl cursor-pointer flex items-center gap-4 group" onclick="showView('shoppingList')">
@@ -551,6 +555,8 @@
                     </button>
                 </div>
             </div>
+                </div>
+            </div>
         </header>
 
         <main class="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-6 pb-24 md:pb-6" id="mainContainer">
@@ -599,6 +605,29 @@
                     </div>
                 </div>
 
+                <!-- First-recipe nudge (shown when the user has 0 own recipes — examples don't count) -->
+                <div id="firstRecipeNudge" class="hidden mb-6">
+                    <div class="bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div class="flex items-start sm:items-center gap-4 flex-1">
+                            <div class="shrink-0 w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+                                <i class="ph-bold ph-cooking-pot text-2xl text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-white font-black text-lg leading-tight" data-i18n="nudge.firstRecipeTitle">Save your first recipe</h3>
+                                <p class="text-white/85 text-sm mt-0.5" data-i18n="nudge.firstRecipeDesc">The examples are just to show you around — paste a link and Zest imports it for you.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 shrink-0">
+                            <button onclick="showView('scraper')" class="bg-white text-orange-600 hover:bg-orange-50 px-4 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                                <i class="ph-bold ph-link"></i> <span data-i18n="nudge.firstRecipeImport">Import from URL</span>
+                            </button>
+                            <button onclick="openModal(true, null)" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                                <i class="ph-bold ph-plus"></i> <span data-i18n="nudge.firstRecipeCreate">Create</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="recipeGrid" class="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                     <!-- Cards here -->
                 </div>
@@ -614,15 +643,15 @@
                             <i class="ph-bold ph-calculator text-2xl text-orange-500"></i>
                         </div>
                         <div>
-                            <h2 class="text-2xl font-black text-gray-800 dark:text-white">Portion Calculator</h2>
-                            <p class="text-sm text-gray-500">Adjust ingredient quantities for the number of servings you need</p>
+                            <h2 class="text-2xl font-black text-gray-800 dark:text-white" data-i18n="calc.title">Portion Calculator</h2>
+                            <p class="text-sm text-gray-500" data-i18n="calc.subtitle">Adjust ingredient quantities for the number of servings you need</p>
                         </div>
                     </div>
 
                     <!-- Recipe search -->
                     <div class="relative mb-6">
                         <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
-                            <i class="ph-bold ph-cooking-pot"></i> Select a recipe
+                            <i class="ph-bold ph-cooking-pot"></i> <span data-i18n="calc.selectRecipe">Select a recipe</span>
                         </label>
                         <div class="relative">
                             <i class="ph-bold ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
@@ -632,6 +661,7 @@
                                 oninput="filterCalcRecipes()"
                                 onfocus="filterCalcRecipes()"
                                 onblur="hideCalcDropdown()"
+                                data-i18n-placeholder="calc.searchRecipe"
                                 class="w-full bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                             <div id="calcRecipeDropdown" class="hidden absolute z-10 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg max-h-72 overflow-y-auto">
                                 <!-- Filled dynamically -->
@@ -655,7 +685,7 @@
                             <div class="flex items-center justify-between bg-orange-50 dark:bg-orange-900/20 px-6 py-4 border-t border-orange-200 dark:border-orange-800/40">
                                 <div class="flex items-center gap-2 text-sm font-bold text-gray-700 dark:text-gray-300">
                                     <i class="ph-bold ph-users text-orange-500"></i>
-                                    <span>Servings:</span>
+                                    <span data-i18n="calc.servings">Servings:</span>
                                 </div>
                                 <div class="flex items-center gap-3">
                                     <button type="button" onclick="adjustPortions(-1)"
@@ -670,7 +700,7 @@
                                     <span id="calcPortionOriginal" class="text-xs text-gray-400 ml-2">(original: 4)</span>
                                     <button type="button" onclick="resetPortions()"
                                         class="ml-2 text-xs text-orange-500 hover:text-orange-700 underline">
-                                        Reset
+                                        <span data-i18n="calc.reset">Reset</span>
                                     </button>
                                 </div>
                             </div>
@@ -681,7 +711,7 @@
                             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
                                 <h4 class="font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                     <i class="ph-bold ph-list-bullets text-orange-500"></i>
-                                    Ingredients
+                                    <span data-i18n="recipe.ingredients">Ingredients</span>
                                 </h4>
                             </div>
                             <div id="calcIngredientsList" class="divide-y divide-gray-100 dark:divide-gray-700">
@@ -691,13 +721,13 @@
 
                         <!-- Button: Add to shopping list -->
                         <button onclick="addCalcToShoppingList()"
-                            class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm">
+                            class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm" data-i18n="calc.addToShoppingList">
                             <i class="ph-bold ph-shopping-cart"></i>
                             Add to Shopping List
                         </button>
 
                         <button onclick="resetCalculator()"
-                            class="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-500 hover:text-red-500 hover:border-red-300 font-medium py-3 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm mt-2">
+                            class="w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-500 hover:text-red-500 hover:border-red-300 font-medium py-3 px-6 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm mt-2" data-i18n="calc.startOver">
                             <i class="ph-bold ph-arrow-counter-clockwise"></i>
                             Start over
                         </button>
@@ -715,14 +745,14 @@
                             <i class="ph-bold ph-basket text-2xl text-orange-500"></i>
                         </div>
                         <div>
-                            <h2 class="text-2xl font-black text-gray-800 dark:text-white">What to Cook?</h2>
-                            <p class="text-sm text-gray-500">Add the ingredients you have and I'll suggest recipes</p>
+                            <h2 class="text-2xl font-black text-gray-800 dark:text-white" data-i18n="wtc.title">What to Cook?</h2>
+                            <p class="text-sm text-gray-500" data-i18n="wtc.subtitle">Add the ingredients you have and I'll suggest recipes</p>
                         </div>
                     </div>
 
                     <!-- Ingredients input -->
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 mb-6">
-                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3">
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-3" data-i18n="wtc.whatDoYouHave">
                             <i class="ph-bold ph-carrot"></i> What do you have at home?
                         </label>
                         <div class="flex gap-2 mb-4">
@@ -734,20 +764,21 @@
                                     oninput="filterWtcSuggestions()"
                                     onfocus="filterWtcSuggestions()"
                                     onblur="setTimeout(()=>document.getElementById('wtcSuggestions').classList.add('hidden'),150)"
+                                    data-i18n-placeholder="wtc.inputPlaceholder"
                                     class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                                 <div id="wtcSuggestions" class="hidden absolute z-10 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg max-h-48 overflow-y-auto">
                                     <!-- Dynamic suggestions -->
                                 </div>
                             </div>
                             <button type="button" onclick="addWtcIngredient()"
-                                class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm shrink-0">
+                                class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm shrink-0" data-i18n="wtc.add">
                                 <i class="ph-bold ph-plus"></i> Add
                             </button>
                         </div>
 
                         <!-- Pills of selected ingredients -->
                         <div id="wtcSelectedPills" class="flex flex-wrap gap-2 min-h-[40px]">
-                            <span class="text-xs text-gray-400 py-2">Add ingredients to see suggestions...</span>
+                            <span class="text-xs text-gray-400 py-2" data-i18n="wtc.addIngredients">Add ingredients to see suggestions...</span>
                         </div>
                     </div>
 
@@ -756,7 +787,7 @@
                         <div class="flex items-center justify-between mb-4">
                             <h3 class="font-bold text-gray-800 dark:text-white flex items-center gap-2">
                                 <i class="ph-bold ph-sparkle text-orange-500"></i>
-                                Recipes you can make
+                                <span data-i18n="wtc.recipesYouCanMake">Recipes you can make</span>
                             </h3>
                             <span id="wtcResultCount" class="text-sm text-gray-500"></span>
                         </div>
@@ -778,11 +809,11 @@
                                 <i class="ph-bold ph-shopping-cart text-2xl text-orange-500"></i>
                             </div>
                             <div>
-                                <h2 class="text-2xl font-black text-gray-800 dark:text-white">Shopping List</h2>
-                                <p id="shopListSubtitle" class="text-sm text-gray-500">Add ingredients from What to Cook? or the Calculator</p>
+                                <h2 class="text-2xl font-black text-gray-800 dark:text-white" data-i18n="shop.title">Shopping List</h2>
+                                <p id="shopListSubtitle" class="text-sm text-gray-500" data-i18n="shop.subtitle">Add ingredients from What to Cook? or the Calculator</p>
                             </div>
                         </div>
-                        <button onclick="clearShoppingList()" id="btnClearShopList" class="hidden text-sm text-red-500 hover:text-red-700 font-medium flex items-center gap-1 transition-colors">
+                        <button onclick="clearShoppingList()" id="btnClearShopList" class="hidden text-sm text-red-500 hover:text-red-700 font-medium flex items-center gap-1 transition-colors" data-i18n="shop.clearList">
                             <i class="ph-bold ph-trash"></i> Clear list
                         </button>
                     </div>
@@ -790,8 +821,8 @@
                     <!-- Empty list -->
                     <div id="shopListEmpty" class="text-center py-16">
                         <i class="ph-bold ph-shopping-cart text-6xl text-gray-300 dark:text-gray-600 mb-4"></i>
-                        <p class="text-lg text-gray-400 mb-2">Your list is empty</p>
-                        <p class="text-sm text-gray-400">Use <strong>What to Cook?</strong> or the <strong>Calculator</strong> to add ingredients</p>
+                        <p class="text-lg text-gray-400 mb-2" data-i18n="shop.emptyTitle">Your list is empty</p>
+                        <p class="text-sm text-gray-400" data-i18n-html="shop.emptyDesc">Use <strong>What to Cook?</strong> or the <strong>Calculator</strong> to add ingredients</p>
                     </div>
 
                     <!-- List with items -->
@@ -811,18 +842,18 @@
                             <i class="ph-bold ph-globe text-2xl text-orange-500"></i>
                         </div>
                         <div>
-                            <h2 class="text-2xl font-black text-gray-800 dark:text-white">Import Recipe from Internet</h2>
-                            <p class="text-sm text-gray-500">Paste the URL of any recipe and we'll import it for you</p>
+                            <h2 class="text-2xl font-black text-gray-800 dark:text-white" data-i18n="scraper.title">Import Recipe from Internet</h2>
+                            <p class="text-sm text-gray-500" data-i18n="scraper.subtitle">Paste the URL of any recipe and we'll import it for you</p>
                         </div>
                     </div>
 
                     <!-- URL Input -->
                     <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 shadow-sm mb-6">
-                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2" data-i18n="scraper.recipeUrl">
                             <i class="ph-bold ph-link"></i> Recipe URL
                         </label>
-                        <div class="flex gap-3">
-                            <div class="relative flex-1">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="relative flex-1 w-full">
                                 <i class="ph-bold ph-globe absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
                                 <input type="url" id="scraperUrlInput"
                                     placeholder="https://www.example.com/amazing-recipe"
@@ -833,12 +864,12 @@
                                 </button>
                             </div>
                             <button onclick="scrapeFromUrl()" id="scraperBtn"
-                                class="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm flex items-center gap-2 shadow-sm whitespace-nowrap">
+                                class="w-full sm:w-auto px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm flex items-center justify-center gap-2 shadow-sm whitespace-nowrap" data-i18n="scraper.findRecipe">
                                 <i class="ph-bold ph-magnifying-glass"></i>
                                 Find Recipe
                             </button>
                         </div>
-                        <p class="text-xs text-gray-400 mt-2">Works with AllRecipes, Free Recipes, BBC Good Food, Cookpad, blogs and more</p>
+                        <p class="text-xs text-gray-400 mt-2" data-i18n="scraper.worksWith">Works with AllRecipes, Free Recipes, BBC Good Food, Cookpad, blogs and more</p>
                     </div>
 
                     <!-- Loading state -->
@@ -847,8 +878,8 @@
                             <div class="inline-flex items-center justify-center w-16 h-16 bg-orange-100 dark:bg-orange-900/30 rounded-full mb-4 animate-pulse">
                                 <i class="ph-bold ph-globe text-3xl text-orange-500"></i>
                             </div>
-                            <p class="text-gray-600 dark:text-gray-400 font-medium">Analyzing the page...</p>
-                            <p class="text-xs text-gray-400 mt-1">This may take a few seconds</p>
+                            <p class="text-gray-600 dark:text-gray-400 font-medium" data-i18n="scraper.analyzing">Analyzing the page...</p>
+                            <p class="text-xs text-gray-400 mt-1" data-i18n="scraper.mayTakeSeconds">This may take a few seconds</p>
                         </div>
                     </div>
 
@@ -858,7 +889,7 @@
                             <div class="flex items-start gap-3">
                                 <i class="ph-bold ph-warning-circle text-2xl text-red-500 mt-0.5"></i>
                                 <div>
-                                    <h3 class="font-bold text-red-700 dark:text-red-400">Could not import</h3>
+                                    <h3 class="font-bold text-red-700 dark:text-red-400" data-i18n="scraper.couldNotImport">Could not import</h3>
                                     <p id="scraperErrorText" class="text-sm text-red-600 dark:text-red-300 mt-1"></p>
                                 </div>
                             </div>
@@ -873,7 +904,7 @@
                             <div class="bg-gradient-to-r from-blue-500 to-cyan-500 p-4 flex items-center justify-between">
                                 <div class="flex items-center gap-2 text-white">
                                     <i class="ph-bold ph-check-circle text-xl"></i>
-                                    <span class="font-bold text-sm">Recipe found — check the data before importing</span>
+                                    <span class="font-bold text-sm" data-i18n="scraper.recipeFound">Recipe found — check the data before importing</span>
                                 </div>
                                 <span id="scraperMethod" class="text-xs bg-white bg-opacity-20 text-white px-2 py-1 rounded-lg"></span>
                             </div>
@@ -948,7 +979,7 @@
 
                                 <!-- Import button -->
                                 <button onclick="importScrapedRecipe()" id="scraperImportBtn"
-                                    class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 shadow-lg">
+                                    class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white rounded-xl font-bold transition-all text-sm flex items-center justify-center gap-2 shadow-lg" data-i18n="scraper.importToMyRecipes">
                                     <i class="ph-bold ph-download-simple"></i>
                                     Import to My Recipes
                                 </button>
@@ -962,8 +993,8 @@
                             <div class="inline-flex items-center justify-center w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full mb-4">
                                 <i class="ph-bold ph-check-circle text-3xl text-green-500"></i>
                             </div>
-                            <h3 class="text-xl font-bold text-green-700 dark:text-green-400 mb-1">Recipe imported!</h3>
-                            <p class="text-sm text-green-600 dark:text-green-300 mb-4">The recipe was saved to your recipes and in the "Imported from Internet" category</p>
+                            <h3 class="text-xl font-bold text-green-700 dark:text-green-400 mb-1" data-i18n="scraper.recipeImported">Recipe imported!</h3>
+                            <p class="text-sm text-green-600 dark:text-green-300 mb-4" data-i18n="scraper.savedToCategory">The recipe was saved to your recipes and in the "Imported from Internet" category</p>
                             <div class="flex gap-3 justify-center">
                                 <button onclick="resetScraper()" class="px-5 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl text-sm font-medium hover:border-green-400 transition-colors">
                                     Import another
@@ -986,11 +1017,11 @@
                     <div class="flex items-center justify-between mb-8">
                         <div>
                             <h1 class="text-3xl font-black text-gray-800 dark:text-white flex items-center gap-3">
-                                <i class="ph-bold ph-camera text-orange-500"></i> Memories
+                                <i class="ph-bold ph-camera text-orange-500"></i> <span data-i18n="memory.title">Memories</span>
                             </h1>
-                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-1">The moments around the table</p>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm mt-1" data-i18n="memory.subtitle">The moments around the table</p>
                         </div>
-                        <button onclick="openMemoryModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-orange-500/25">
+                        <button onclick="openMemoryModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 transition-colors shadow-lg shadow-orange-500/25" data-i18n="memory.new">
                             <i class="ph-bold ph-plus text-lg"></i>
                             <span>New Memory</span>
                         </button>
@@ -1004,9 +1035,9 @@
                         <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-orange-100 dark:bg-orange-900/30 mb-6">
                             <i class="ph-bold ph-camera text-5xl text-orange-400"></i>
                         </div>
-                        <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-2">No memories yet</h3>
-                        <p class="text-gray-400 max-w-md mx-auto mb-6">Each recipe has a story. Save the special moments you lived cooking or sharing food.</p>
-                        <button onclick="openMemoryModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold inline-flex items-center gap-2 transition-colors">
+                        <h3 class="text-xl font-bold text-gray-700 dark:text-gray-300 mb-2" data-i18n="memory.noMemoriesYet">No memories yet</h3>
+                        <p class="text-gray-400 max-w-md mx-auto mb-6" data-i18n="memory.emptyDesc">Each recipe has a story. Save the special moments you lived cooking or sharing food.</p>
+                        <button onclick="openMemoryModal()" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold inline-flex items-center gap-2 transition-colors" data-i18n="memory.createFirst">
                             <i class="ph-bold ph-plus"></i> Create your first memory
                         </button>
                     </div>
@@ -1029,12 +1060,12 @@
                                 <i class="ph-bold ph-book-open text-2xl text-orange-500"></i>
                             </div>
                             <div>
-                                <h2 class="text-2xl font-black text-gray-800 dark:text-white">My Cookbooks</h2>
-                                <p class="text-sm text-gray-500">Collections of recipes to share</p>
+                                <h2 class="text-2xl font-black text-gray-800 dark:text-white" data-i18n="cookbook.title">My Cookbooks</h2>
+                                <p class="text-sm text-gray-500" data-i18n="cookbook.subtitle">Collections of recipes to share</p>
                             </div>
                         </div>
                         <button onclick="openCookbookModal()"
-                            class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm flex items-center gap-2 shadow-sm">
+                            class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm flex items-center gap-2 shadow-sm" data-i18n="cookbook.new">
                             <i class="ph-bold ph-plus"></i> New Cookbook
                         </button>
                     </div>
@@ -1047,10 +1078,10 @@
                     <!-- Empty -->
                     <div id="cookbooksEmpty" class="hidden text-center py-20">
                         <i class="ph-bold ph-book-open text-6xl text-gray-300 dark:text-gray-600 mb-4"></i>
-                        <p class="text-xl text-gray-400 mb-2">You don't have any cookbooks yet</p>
-                        <p class="text-sm text-gray-400 mb-6">Create your first cookbook to organize and share your recipes</p>
+                        <p class="text-xl text-gray-400 mb-2" data-i18n="cookbook.noBookmarks">You don't have any cookbooks yet</p>
+                        <p class="text-sm text-gray-400 mb-6" data-i18n="cookbook.createFirstDesc">Create your first cookbook to organize and share your recipes</p>
                         <button onclick="openCookbookModal()"
-                            class="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm inline-flex items-center gap-2">
+                            class="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold transition-colors text-sm inline-flex items-center gap-2" data-i18n="cookbook.createFirst">
                             <i class="ph-bold ph-plus"></i> Create my first cookbook
                         </button>
                     </div>
@@ -1117,15 +1148,15 @@
                     <div class="inline-flex items-center justify-center w-24 h-24 bg-orange-100 dark:bg-orange-900/30 rounded-full mb-6">
                         <i class="ph-bold ph-calendar-blank text-5xl text-orange-500"></i>
                     </div>
-                    <h2 class="text-3xl font-black text-gray-800 dark:text-white mb-3">Menu Planner</h2>
-                    <p class="text-lg text-gray-500 dark:text-gray-400 mb-2">Coming Soon</p>
-                    <p class="text-sm text-gray-400 dark:text-gray-500 max-w-md mx-auto">
+                    <h2 class="text-3xl font-black text-gray-800 dark:text-white mb-3" data-i18n="planner.title">Menu Planner</h2>
+                    <p class="text-lg text-gray-500 dark:text-gray-400 mb-2" data-i18n="planner.comingSoon">Coming Soon</p>
+                    <p class="text-sm text-gray-400 dark:text-gray-500 max-w-md mx-auto" data-i18n="planner.desc">
                         Soon you'll be able to organize your week with a menu planner.
                         Drag recipes, generate automatic shopping lists and never again ask yourself "what am I cooking today?".
                     </p>
                     <div class="mt-8 inline-flex items-center gap-2 px-4 py-2 bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400 rounded-full text-sm font-medium">
                         <i class="ph-bold ph-hammer"></i>
-                        In Development
+                        <span data-i18n="planner.inDevelopment">In Development</span>
                     </div>
                 </div>
             </div>
@@ -1142,12 +1173,15 @@
             <div class="flex items-center gap-3">
                 <span class="text-orange-400 font-bold text-lg truncate" id="cookingRecipeTitle"></span>
             </div>
-            <div class="flex items-center gap-3">
-                <button onclick="toggleCookingIngredients()" class="text-gray-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-gray-700" title="View ingredients">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="toggleCookingIngredients()" id="cookingIngredientsToggle" class="text-gray-200 bg-gray-700/60 hover:bg-gray-700 transition-colors px-2.5 sm:px-3 py-2 rounded-lg flex items-center gap-1.5" title="View ingredients">
                     <i class="ph-bold ph-list text-xl"></i>
+                    <span class="text-sm font-bold hidden sm:inline" id="cookingIngredientsToggleLabel">Ingredients</span>
+                    <span class="text-xs bg-orange-500 text-white rounded-full px-1.5 py-0.5 font-bold leading-none" id="cookingIngredientsCount"></span>
+                    <i class="ph-bold ph-caret-down text-sm transition-transform" id="cookingIngredientsCaret"></i>
                 </button>
                 <button onclick="closeCookingMode()" class="text-white bg-red-500/20 hover:bg-red-500 transition-colors px-3 py-2 rounded-lg flex items-center gap-2" title="Exit">
-                    <i class="ph-bold ph-x text-xl"></i> <span class="text-sm font-bold">Exit</span>
+                    <i class="ph-bold ph-x text-xl"></i> <span class="text-sm font-bold hidden sm:inline">Exit</span>
                 </button>
             </div>
         </div>
@@ -1170,10 +1204,15 @@
                 </div>
             </div>
             <!-- Ingredients panel (toggle) -->
-            <div id="cookingIngredientsPanel" class="hidden absolute right-0 top-0 bottom-0 w-80 bg-gray-800 border-l border-gray-700 overflow-y-auto p-6">
-                <h3 class="text-orange-400 font-bold mb-4 flex items-center gap-2">
-                    <i class="ph-bold ph-list"></i> Ingredients
-                </h3>
+            <div id="cookingIngredientsPanel" class="hidden absolute right-0 top-0 bottom-0 w-full sm:w-80 bg-gray-800 border-l border-gray-700 overflow-y-auto p-6 z-10">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-orange-400 font-bold flex items-center gap-2">
+                        <i class="ph-bold ph-list"></i> <span id="cookingIngredientsPanelTitle">Ingredients</span>
+                    </h3>
+                    <button onclick="toggleCookingIngredients()" class="text-gray-400 hover:text-white p-1 rounded-lg sm:hidden" title="Close">
+                        <i class="ph-bold ph-x text-xl"></i>
+                    </button>
+                </div>
                 <div id="cookingIngredientsList" class="space-y-2"></div>
             </div>
         </div>
@@ -1197,8 +1236,8 @@
                 <div class="flex items-center gap-3">
                     <div class="text-white text-2xl"><i class="ph-bold ph-book-open-text"></i></div>
                     <div>
-                        <h2 class="text-2xl font-black text-white">Help</h2>
-                        <p class="text-orange-100 text-sm">Everything you need to know about Zest</p>
+                        <h2 class="text-2xl font-black text-white" data-i18n="help.title">Help</h2>
+                        <p class="text-orange-100 text-sm" data-i18n="help.subtitle">Everything you need to know about Zest</p>
                     </div>
                 </div>
                 <button onclick="closeHelpModal()" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-colors">
@@ -1211,34 +1250,34 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
                     <button onclick="document.getElementById('helpSecRecipes').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-cooking-pot text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">Recipes</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.recipes">Recipes</p>
                     </button>
                     <button onclick="document.getElementById('helpSecMemories').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-camera text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">Memories</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.memories">Memories</p>
                     </button>
                     <button onclick="document.getElementById('helpSecScraper').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-globe text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">Import URLs</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.importUrls">Import URLs</p>
                     </button>
                     <button onclick="document.getElementById('helpSecCookbooks').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-book-open text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">Cookbooks</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.cookbooks">Cookbooks</p>
                     </button>
                     <button onclick="document.getElementById('helpSecWhatToCook').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-magnifying-glass text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">What to Cook?</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.whatToCook">What to Cook?</p>
                     </button>
                     <button onclick="document.getElementById('helpSecBackups').scrollIntoView({behavior:'smooth'})" class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl p-4 hover:border-orange-300 dark:hover:border-orange-600 transition-colors text-left">
                         <i class="ph-bold ph-cloud-arrow-down text-orange-500 text-xl mb-2 block"></i>
-                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300">Backups</p>
+                        <p class="text-sm font-bold text-gray-700 dark:text-gray-300" data-i18n="help.backups">Backups</p>
                     </button>
                 </div>
 
                 <!-- Content sections -->
                 <div class="space-y-8 text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
                     <section id="helpSecRecipes">
-                        <h3 class="text-lg font-black text-gray-800 dark:text-white mb-3 flex items-center gap-2"><i class="ph-bold ph-cooking-pot text-orange-500"></i> Recipes</h3>
+                        <h3 class="text-lg font-black text-gray-800 dark:text-white mb-3 flex items-center gap-2"><i class="ph-bold ph-cooking-pot text-orange-500"></i> <span data-i18n="help.recipes">Recipes</span></h3>
                         <p class="mb-2">Click <strong>+ New Recipe</strong> to create a recipe from scratch. Fill in the title, description, prep/cook times, servings, and upload a hero photo (up to 4 photos total).</p>
                         <p class="mb-2"><strong>Ingredients</strong> have structured fields: quantity, unit, name, and an optional note. This powers the portion calculator and shopping list.</p>
                         <p class="mb-2"><strong>Steps</strong> are added one per line. Simply type or paste each step on a new line describing one part of the cooking process.</p>
@@ -1340,7 +1379,7 @@
 
                                 <!-- Selected categories -->
                                 <div id="selectedCategoriesContainer" class="flex flex-wrap gap-2 mb-2 min-h-[36px] p-2 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                    <span class="text-xs text-gray-400">Select or create categories...</span>
+                                    <span class="text-xs text-gray-400" data-i18n="recipe.selectCategories">Select or create categories...</span>
                                 </div>
 
                                 <!-- Search input with dropdown -->
@@ -1349,7 +1388,7 @@
                                     <input
                                         type="text"
                                         id="categorySearchInput"
-                                        placeholder="Search or create category..."
+                                        placeholder="Search or create category..." data-i18n-placeholder="recipe.searchCategory"
                                         autocomplete="off"
                                         oninput="filterCategoryDropdown()"
                                         onfocus="showCategoryDropdown()"
@@ -1368,12 +1407,12 @@
 
                                 <!-- Selected tags -->
                                 <div id="selectedTagsContainer" class="flex flex-wrap gap-2 mb-3 min-h-[40px] p-2 bg-gray-50 dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600">
-                                    <span class="text-xs text-gray-400">Select or create tags...</span>
+                                    <span class="text-xs text-gray-400" data-i18n="recipe.selectTags">Select or create tags...</span>
                                 </div>
 
                                 <!-- List of available tags -->
                                 <div class="mb-3">
-                                    <p class="text-xs text-gray-500 mb-2">Available tags (click to add):</p>
+                                    <p class="text-xs text-gray-500 mb-2" data-i18n="recipe.availableTags">Available tags (click to add):</p>
                                     <div id="availableTagsContainer" class="flex flex-wrap gap-2">
                                         <!-- Filled dynamically -->
                                     </div>
@@ -1381,29 +1420,29 @@
 
                                 <!-- Create new tag -->
                                 <div class="border-t border-gray-200 dark:border-gray-600 pt-3">
-                                    <p class="text-xs text-gray-500 mb-2">Create new tag:</p>
+                                    <p class="text-xs text-gray-500 mb-2" data-i18n="recipe.createNewTag">Create new tag:</p>
                                     <div class="flex gap-2">
                                         <input
                                             type="text"
                                             id="newTagInput"
-                                            placeholder="Tag name..."
+                                            placeholder="Tag name..." data-i18n-placeholder="recipe.tagName"
                                             class="flex-1 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 outline-none">
                                         <select
                                             id="newTagColor"
                                             class="bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-orange-500 outline-none cursor-pointer">
-                                            <option value="#ef4444" style="color: #ef4444">🔴 Red</option>
-                                            <option value="#f97316" selected style="color: #f97316">🟠 Orange</option>
-                                            <option value="#eab308" style="color: #eab308">🟡 Yellow</option>
-                                            <option value="#22c55e" style="color: #22c55e">🟢 Green</option>
-                                            <option value="#3b82f6" style="color: #3b82f6">🔵 Blue</option>
-                                            <option value="#a855f7" style="color: #a855f7">🟣 Purple</option>
-                                            <option value="#ec4899" style="color: #ec4899">🩷 Pink</option>
+                                            <option value="#ef4444" style="color: #ef4444" data-i18n="recipe.colorRed">🔴 Red</option>
+                                            <option value="#f97316" selected style="color: #f97316" data-i18n="recipe.colorOrange">🟠 Orange</option>
+                                            <option value="#eab308" style="color: #eab308" data-i18n="recipe.colorYellow">🟡 Yellow</option>
+                                            <option value="#22c55e" style="color: #22c55e" data-i18n="recipe.colorGreen">🟢 Green</option>
+                                            <option value="#3b82f6" style="color: #3b82f6" data-i18n="recipe.colorBlue">🔵 Blue</option>
+                                            <option value="#a855f7" style="color: #a855f7" data-i18n="recipe.colorPurple">🟣 Purple</option>
+                                            <option value="#ec4899" style="color: #ec4899" data-i18n="recipe.colorPink">🩷 Pink</option>
                                         </select>
                                         <button
                                             type="button"
                                             onclick="createNewTag()"
                                             class="bg-purple-500 hover:bg-purple-600 text-white text-sm font-bold px-4 py-2 rounded-lg transition-colors whitespace-nowrap">
-                                            + Tag
+                                            + <span data-i18n="recipe.tags">Tag</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1494,11 +1533,12 @@
                             </div>
 
                             <div>
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
-                                    <i class="ph-bold ph-steps"></i> <span data-i18n="recipe.steps">Steps</span>
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+                                    <i class="ph-bold ph-list-numbers"></i> <span data-i18n="recipe.steps">Steps</span>
                                 </label>
+                                <p class="text-xs text-gray-400 mb-2" data-i18n="recipe.stepsHint">Each line is a step, numbered automatically.</p>
                                 <textarea id="inputSteps" rows="10" placeholder="One step per line..." data-i18n-placeholder="recipe.stepsPlaceholder"
-                                    class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none resize-none"></textarea>
+                                    class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none resize-none leading-relaxed"></textarea>
                             </div>
                         </div>
 
@@ -1509,13 +1549,13 @@
                                     <img id="imagePreview" src="" class="w-full h-full object-cover hidden">
                                     <div id="imagePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400">
                                         <i class="ph-bold ph-image text-6xl mb-2"></i>
-                                        <p class="text-sm">No image</p>
+                                        <p class="text-sm" data-i18n="recipe.noImage2">No image</p>
                                     </div>
 
                                     <div id="uploadOverlay" class="hidden absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center">
                                         <label class="cursor-pointer bg-white text-gray-900 px-4 py-2 rounded-lg font-bold hover:bg-gray-100 transition-colors flex items-center gap-2">
                                             <i class="ph-bold ph-upload"></i>
-                                            Upload Image
+                                            <span data-i18n="recipe.uploadImage">Upload Image</span>
                                             <input type="file" accept="image/*" onchange="handleFileUpload(this)" class="hidden">
                                         </label>
                                     </div>
@@ -1523,7 +1563,7 @@
                             </div>
 
                             <div id="urlInputContainer" class="hidden">
-                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Image URL</label>
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2" data-i18n="recipe.imageUrl">Image URL</label>
                                 <input type="url" id="inputImage" placeholder="https://..." oninput="updateImagePreview()"
                                     class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-2 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                             </div>
@@ -1534,7 +1574,7 @@
                 <!-- Source URL indicator (for imported recipes) -->
                 <div id="recipeSourceInfo" class="hidden px-6 py-3 bg-blue-50 dark:bg-blue-900/20 border-t border-blue-100 dark:border-blue-800 flex items-center gap-2 text-sm">
                     <i class="ph-bold ph-globe text-blue-500"></i>
-                    <span class="text-blue-600 dark:text-blue-400 font-medium">Imported from:</span>
+                    <span class="text-blue-600 dark:text-blue-400 font-medium" data-i18n="recipe.importedFrom">Imported from:</span>
                     <a id="recipeSourceUrl" href="#" target="_blank" class="text-blue-500 hover:underline truncate"></a>
                 </div>
             </div>
@@ -1796,7 +1836,7 @@
             <div class="bg-gradient-to-r from-orange-500 to-red-500 p-6 flex justify-between items-center">
                 <div class="flex items-center gap-3">
                     <div class="text-white text-2xl"><i class="ph-bold ph-user-circle"></i></div>
-                    <h2 class="text-2xl font-black text-white">My Profile</h2>
+                    <h2 class="text-2xl font-black text-white" data-i18n="profile.title">My Profile</h2>
                 </div>
                 <button onclick="closeProfileModal()" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-colors">
                     <i class="ph-bold ph-x text-2xl"></i>
@@ -1825,22 +1865,22 @@
                 <!-- Section: Information -->
                 <div>
                     <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">
-                        <i class="ph-bold ph-identification-card text-orange-500"></i> Information
+                        <i class="ph-bold ph-identification-card text-orange-500"></i> <span data-i18n="profile.information">Information</span>
                     </h4>
                     <div class="space-y-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
-                            <input type="text" id="profileName" placeholder="Your name"
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" data-i18n="profile.name">Name</label>
+                            <input type="text" id="profileName" placeholder="Your name" data-i18n-placeholder="profile.yourName"
                                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" data-i18n="profile.email">Email</label>
                             <input type="email" id="profileEmail" placeholder="your@email.com"
                                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                         </div>
                         <button onclick="saveProfile()" id="btnSaveProfile"
                             class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-6 rounded-xl transition-colors text-sm">
-                            Save Changes
+                            <span data-i18n="profile.saveChanges">Save Changes</span>
                         </button>
                     </div>
                 </div>
@@ -1851,27 +1891,27 @@
                 <!-- Section: Change Password -->
                 <div>
                     <h4 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-3">
-                        <i class="ph-bold ph-lock text-orange-500"></i> Change Password
+                        <i class="ph-bold ph-lock text-orange-500"></i> <span data-i18n="profile.changePassword">Change Password</span>
                     </h4>
                     <div class="space-y-3">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Current password</label>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" data-i18n="profile.currentPassword">Current password</label>
                             <input type="password" id="profileCurrentPwd" placeholder="••••••••"
                                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">New password</label>
-                            <input type="password" id="profileNewPwd" placeholder="Minimum 4 characters"
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" data-i18n="profile.newPassword">New password</label>
+                            <input type="password" id="profileNewPwd" placeholder="Minimum 4 characters" data-i18n-placeholder="profile.passwordMin"
                                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Confirm new password</label>
-                            <input type="password" id="profileNewPwd2" placeholder="Repeat new password"
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" data-i18n="profile.confirmNewPassword">Confirm new password</label>
+                            <input type="password" id="profileNewPwd2" placeholder="Repeat new password" data-i18n-placeholder="profile.repeatNewPassword"
                                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
                         </div>
                         <button onclick="changePassword()" id="btnChangePassword"
                             class="w-full bg-gray-800 dark:bg-gray-600 hover:bg-gray-900 dark:hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-xl transition-colors text-sm">
-                            <i class="ph-bold ph-lock"></i> Change Password
+                            <i class="ph-bold ph-lock"></i> <span data-i18n="profile.changePassword">Change Password</span>
                         </button>
                     </div>
                 </div>
@@ -1924,17 +1964,21 @@
 
                 <!-- Linked recipe -->
                 <div>
-                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Linked recipe</label>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1" data-i18n="memory.linkedRecipe">Linked recipe</label>
                     <div class="flex gap-2 items-center">
-                        <select id="memoryRecipeId"
-                            class="flex-1 bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
-                            <option value="">No linked recipe</option>
-                        </select>
-                        <button onclick="document.getElementById('memoryRecipeId').value=''; document.getElementById('memoryRecipeId').dispatchEvent(new Event('change'));" title="Remove linked recipe" class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-600 dark:text-gray-400 hover:text-red-600 rounded-lg transition-colors">
+                        <div class="relative flex-1">
+                            <input type="hidden" id="memoryRecipeId">
+                            <input type="text" id="memoryRecipeSearch" autocomplete="off"
+                                oninput="filterMemoryRecipes()" onfocus="filterMemoryRecipes()" onblur="hideMemoryRecipeDropdown()" onkeydown="memoryRecipeKeydown(event)"
+                                placeholder="Search a recipe…" data-i18n-placeholder="memory.searchRecipe"
+                                class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl px-4 py-3 focus:ring-2 focus:ring-orange-500 outline-none text-sm">
+                            <div id="memoryRecipeDropdown" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg max-h-56 overflow-y-auto"></div>
+                        </div>
+                        <button type="button" onclick="clearMemoryRecipe()" title="Remove linked recipe" class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-100 dark:bg-gray-700 hover:bg-red-100 dark:hover:bg-red-900/30 text-gray-600 dark:text-gray-400 hover:text-red-600 rounded-lg transition-colors">
                             <i class="ph-bold ph-x text-lg"></i>
                         </button>
                     </div>
-                    <p class="text-xs text-gray-400 mt-1">Optional: connect this memory to a recipe</p>
+                    <p class="text-xs text-gray-400 mt-1" data-i18n="memory.linkRecipeHint">Optional: connect this memory to a recipe</p>
                 </div>
 
                 <!-- Location -->
@@ -1976,7 +2020,7 @@
             <div class="bg-gradient-to-r from-orange-500 to-amber-500 p-5 flex justify-between items-center">
                 <div class="flex items-center gap-3">
                     <div class="text-white text-2xl"><i class="ph-bold ph-share-network"></i></div>
-                    <h2 class="text-xl font-black text-white">Share moment</h2>
+                    <h2 class="text-xl font-black text-white" data-i18n="memory.shareMoment">Share moment</h2>
                 </div>
                 <button onclick="closeShareCardModal()" class="text-white hover:bg-white hover:bg-opacity-20 p-2 rounded-lg transition-colors">
                     <i class="ph-bold ph-x text-2xl"></i>
@@ -1988,24 +2032,24 @@
                 <!-- Template selector -->
                 <div class="flex gap-2 mb-5 justify-center">
                     <button id="cardBtn-story" onclick="selectCardTemplate('story')" class="px-4 py-2 rounded-xl text-sm font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-colors">
-                        <i class="ph-bold ph-device-mobile"></i> Story
+                        <i class="ph-bold ph-device-mobile"></i> <span data-i18n="card.story">Story</span>
                     </button>
                     <button id="cardBtn-square" onclick="selectCardTemplate('square')" class="px-4 py-2 rounded-xl text-sm font-bold bg-orange-500 text-white shadow-md">
-                        <i class="ph-bold ph-square"></i> Square
+                        <i class="ph-bold ph-square"></i> <span data-i18n="card.square">Square</span>
                     </button>
                     <button id="cardBtn-landscape" onclick="selectCardTemplate('landscape')" class="px-4 py-2 rounded-xl text-sm font-bold bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 transition-colors">
-                        <i class="ph-bold ph-rectangle"></i> Landscape
+                        <i class="ph-bold ph-rectangle"></i> <span data-i18n="card.landscape">Landscape</span>
                     </button>
                 </div>
 
                 <!-- Card options -->
                 <div id="cardOptionsRow" class="flex items-center justify-between mb-4 px-1">
                     <div id="cardPhotoSelector" class="hidden flex items-center gap-2">
-                        <span class="text-xs text-gray-500 dark:text-gray-400">Photo:</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400" data-i18n="card.photo">Photo:</span>
                         <div id="cardPhotoThumbs" class="flex gap-1.5"></div>
                     </div>
                     <label class="flex items-center gap-2 cursor-pointer ml-auto">
-                        <span class="text-xs text-gray-500 dark:text-gray-400">Hide location</span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400" data-i18n="memory.hideLocation">Hide location</span>
                         <input type="checkbox" id="cardHideLocation" onchange="onCardOptionChange()" class="w-4 h-4 accent-orange-500 rounded">
                     </label>
                 </div>
@@ -2015,13 +2059,13 @@
                     <div class="relative bg-gray-100 dark:bg-gray-700 rounded-xl overflow-hidden" style="min-height: 200px; max-height: 400px;">
                         <div id="cardLoading" class="flex flex-col items-center justify-center p-12">
                             <i class="ph-bold ph-spinner animate-spin text-3xl text-orange-400"></i>
-                            <p class="text-sm text-gray-400 mt-2">Generating card...</p>
+                            <p class="text-sm text-gray-400 mt-2" data-i18n="memory.generatingCard">Generating card...</p>
                         </div>
                         <img id="cardPreview" class="hidden max-w-full max-h-[380px] object-contain rounded-xl" alt="Card preview">
                     </div>
                 </div>
 
-                <p class="text-xs text-gray-400 text-center mb-4">
+                <p class="text-xs text-gray-400 text-center mb-4" data-i18n="card.dimensions">
                     Story (1080×1920) · Square (1080×1080) · Landscape (1200×630)
                 </p>
             </div>
@@ -2030,8 +2074,8 @@
             <div class="px-4 pt-3 pb-1">
                 <div id="memoryShareLinkSection">
                     <div id="memoryShareLinkEmpty">
-                        <button onclick="generateMemoryShareLink()" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
-                            <i class="ph-bold ph-link"></i> Generate public link
+                        <button onclick="generateMemoryShareLink(this)" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-2.5 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="ph-bold ph-link"></i> <span data-i18n="memory.generatePublicLink">Generate public link</span>
                         </button>
                     </div>
                     <div id="memoryShareLinkExists" class="hidden">
@@ -2044,22 +2088,43 @@
                                 <i class="ph-bold ph-trash"></i>
                             </button>
                         </div>
-                        <p class="text-xs text-gray-400 mt-1.5 text-center">Anyone with this link can see the full moment</p>
+                        <p class="text-xs text-gray-400 mt-1.5 text-center" data-i18n="card.linkWarning">Anyone with this link can see the full moment</p>
                     </div>
+                </div>
+            </div>
+
+            <!-- Social share buttons (S73-B: in-app sharing to the viral channels) -->
+            <div class="px-4 pt-1 pb-2">
+                <div class="flex justify-center gap-3">
+                    <button onclick="shareToWhatsApp(this)" class="w-10 h-10 rounded-full bg-green-500 hover:bg-green-600 text-white flex items-center justify-center transition-colors" title="WhatsApp">
+                        <i class="ph-bold ph-whatsapp-logo text-lg"></i>
+                    </button>
+                    <button onclick="shareToFacebook(this)" class="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center transition-colors" title="Facebook">
+                        <i class="ph-bold ph-facebook-logo text-lg"></i>
+                    </button>
+                    <button onclick="shareToTelegram(this)" class="w-10 h-10 rounded-full bg-blue-400 hover:bg-blue-500 text-white flex items-center justify-center transition-colors" title="Telegram">
+                        <i class="ph-bold ph-telegram-logo text-lg"></i>
+                    </button>
+                    <button onclick="shareToTwitter(this)" class="w-10 h-10 rounded-full bg-gray-900 hover:bg-gray-800 text-white flex items-center justify-center transition-colors" title="X / Twitter">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </button>
+                    <button onclick="shareToInstagram(this)" class="w-10 h-10 rounded-full text-white flex items-center justify-center transition-colors" style="background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);" title="Instagram">
+                        <i class="ph-bold ph-instagram-logo text-lg"></i>
+                    </button>
                 </div>
             </div>
 
             <!-- Footer with buttons -->
             <div class="p-4 border-t border-gray-200 dark:border-gray-700">
                 <div class="flex justify-center gap-3">
-                    <button onclick="copyCardImage()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-5 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center gap-2">
-                        <i class="ph-bold ph-copy"></i> Copy
+                    <button onclick="copyCardImage(this)" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-5 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center gap-2">
+                        <i class="ph-bold ph-copy"></i> <span data-i18n="card.copy">Copy</span>
                     </button>
-                    <button onclick="downloadCard()" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-5 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center gap-2">
-                        <i class="ph-bold ph-download-simple"></i> Download
+                    <button onclick="downloadCard(this)" class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-5 py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center gap-2">
+                        <i class="ph-bold ph-download-simple"></i> <span data-i18n="card.download">Download</span>
                     </button>
-                    <button onclick="shareCard()" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2">
-                        <i class="ph-bold ph-share-network"></i> Share
+                    <button onclick="shareCard(this)" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-6 py-2.5 rounded-xl text-sm font-bold transition-all shadow-md hover:shadow-lg flex items-center gap-2">
+                        <i class="ph-bold ph-share-network"></i> <span data-i18n="card.share">Share</span>
                     </button>
                 </div>
             </div>
@@ -2075,6 +2140,6 @@
 
     </div> <!-- close #appMain -->
 
-    <script type="module" src="/static/js/app.js?v=2"></script>
+    <script type="module" src="/static/js/app.js?v=2.2.0"></script>
 </body>
 </html>
