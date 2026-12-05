@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.2.1 — Layout fix
+
+### 🐛 Fixes
+- **Desktop layout:** in v2.2.0 two stray closing tags in the top bar pushed the recipe grid to the right of the screen, leaving a large empty area. Fixed.
+- The language selector in Settings is larger and easier to use.
+
+### ⬆️ Updating
+Same as always: `docker compose pull && docker compose up -d` (published image) or `git pull && docker compose down && docker compose up -d --build` (from source). No data changes.
+
 ## v2.2.0 — Translations, Docker Hub and a lot of polish
 
 > Release notes, ready to paste into the GitHub release.

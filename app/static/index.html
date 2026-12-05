@@ -59,7 +59,7 @@
                     </div>
                     <select id="settingsLangSelect" data-lang-select onchange="changeAppLang(this.value)" aria-label="Language"
                         class="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-lg transition-colors cursor-pointer focus:outline-none focus:ring-2"
-                        style="border: 0; max-width: 11rem;">
+                        style="border: 0; min-width: 11rem; max-width: 14rem; padding: 0.65rem 1rem; font-size: 1rem;">
                         <option value="en">English</option>
                         <option value="es">Español</option>
                     </select>
@@ -553,8 +553,6 @@
                     <button onclick="document.getElementById('searchInput').value=''; applyFilters();" title="Clear search" class="hidden group-hover:flex absolute right-3 top-1/2 -translate-y-1/2 items-center justify-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
                         <i class="ph-bold ph-x text-lg"></i>
                     </button>
-                </div>
-            </div>
                 </div>
             </div>
         </header>

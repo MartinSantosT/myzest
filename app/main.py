@@ -141,7 +141,7 @@ try:
 except Exception as e:
     print(f"Auto-migrate note: {e}")
 
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.2.1"
 
 app = FastAPI(title="Zest Recipe Manager", version=APP_VERSION)
 app.state.limiter = limiter
