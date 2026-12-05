@@ -33,6 +33,8 @@ Multi-arch image (amd64 + arm64) on Docker Hub, published automatically with eve
 - **Backups, full database export/import and restores are now admin-only.** Before, any signed-in user could download the whole database (every user's data and password hashes), replace it, or restore/delete backups — and public registration is on by default. Every user can still export and import their own recipes as JSON.
 - Uploads are validated as real images: a non-image file sent as `image/*` used to be stored as-is and served from the instance (stored XSS). Additional recipe photos now go through the same pipeline as every other upload (validated, HEIC→JPEG, resized).
 - Titles and descriptions are escaped in the Open Graph tags of shared pages (stored XSS on public links).
+- Deleting an image only works on your own files, and only inside the uploads folder. Before, any signed-in user could delete any other user's photo, and a crafted URL (`../`) could delete files outside the uploads folder. Deleting your example recipes no longer removes the shared example photos other accounts use.
+- Backup ZIPs are checked before anything is extracted: only the database and images in `uploads/`; any other path rejects the whole archive.
 
 ### 🐛 Fixes
 - Saving a new recipe with the servings field left empty failed silently (HTTP 422). It now defaults to 1.

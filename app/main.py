@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException, File, UploadFile, Header, R
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session, joinedload, subqueryload
-from sqlalchemy import text
+from sqlalchemy import text, or_
 from typing import List, Optional
 import os
 import shutil
@@ -978,20 +978,71 @@ async def upload_image(request: Request, file: UploadFile = File(...), current_u
         f.write(processed_bytes)
     return {"url": f"/static/uploads/{name}"}
 
-def delete_image_file(image_url: str):
-    """Delete an image file from disk if it exists."""
-    if not image_url or not image_url.startswith("/static/uploads/"):
+_UPLOADS_DIR = os.path.realpath("app/static/uploads")
+
+
+def _upload_path(image_url):
+    """Disk path of a `/static/uploads/<name>` URL, or None if it is not exactly
+    that: no subfolders, no `..`, nothing that resolves outside the uploads folder.
+    v2.2.0: before, any URL that merely STARTED with /static/uploads/ was accepted,
+    so `/static/uploads/../../main.py` deleted files outside the folder."""
+    if not image_url or not isinstance(image_url, str) or not image_url.startswith("/static/uploads/"):
+        return None
+    name = image_url[len("/static/uploads/"):].split("?")[0]
+    if not name or "/" in name or "\\" in name or "\x00" in name or name in (".", ".."):
+        return None
+    path = os.path.realpath(os.path.join(_UPLOADS_DIR, name))
+    if os.path.dirname(path) != _UPLOADS_DIR:
+        return None
+    return path
+
+
+def _image_used_by_others(db: Session, image_url: str, user_id: int) -> bool:
+    """True if any record that is NOT this user's points to this file. Image URLs
+    are written by the client (recipe image, cookbook covers) and the example
+    photos are one shared file for every account."""
+    M = models
+    if db.query(M.Recipe.id).filter(M.Recipe.image_url == image_url, M.Recipe.user_id != user_id).first():
+        return True
+    if db.query(M.RecipeImage.id).join(M.Recipe, M.RecipeImage.recipe_id == M.Recipe.id).filter(
+            M.RecipeImage.image_url == image_url, M.Recipe.user_id != user_id).first():
+        return True
+    if db.query(M.MemoryPhoto.id).join(M.Memory, M.MemoryPhoto.memory_id == M.Memory.id).filter(
+            M.MemoryPhoto.image_url == image_url, M.Memory.user_id != user_id).first():
+        return True
+    if db.query(M.Cookbook.id).filter(
+            or_(M.Cookbook.cover_image_url == image_url, M.Cookbook.cover_image_url_2 == image_url),
+            M.Cookbook.user_id != user_id).first():
+        return True
+    if db.query(M.User.id).filter(M.User.avatar_url == image_url, M.User.id != user_id).first():
+        return True
+    return False
+
+
+def delete_image_file(image_url: str, db: Session = None, user_id: int = None):
+    """Delete an uploaded image from disk — only a file inside /static/uploads and,
+    when db/user_id are given, only if no other user's record uses it."""
+    path = _upload_path(image_url)
+    if not path:
         return
-    file_path = f"app{image_url}"
-    if os.path.exists(file_path):
+    if db is not None and user_id is not None and _image_used_by_others(db, image_url, user_id):
+        return
+    if os.path.exists(path):
         try:
-            os.remove(file_path)
+            os.remove(path)
         except Exception:
             pass
 
 @app.delete("/upload/")
-async def delete_uploaded_image(url: str, current_user: models.User = Depends(get_current_user)):
-    """Delete an image from server. Only the owner can delete."""
+async def delete_uploaded_image(url: str, db: Session = Depends(get_db),
+                                current_user: models.User = Depends(get_current_user)):
+    """Delete an image from server. Only the owner can delete.
+    v2.2.0 (security): it used to delete ANY file of any user (and outside the
+    uploads folder with `..`)."""
+    if not _upload_path(url):
+        raise HTTPException(400, "Invalid image URL")
+    if _image_used_by_others(db, url, current_user.id):
+        raise HTTPException(403, "This image belongs to another user")
     delete_image_file(url)
     return {"msg": "Deleted"}
 
@@ -1306,9 +1357,9 @@ def update_cookbook(cookbook_id: int, data: schemas.CookbookUpdate, db: Session 
 
     # Clean up replaced images
     if cookbook.cover_image_url and cookbook.cover_image_url != data.cover_image_url:
-        delete_image_file(cookbook.cover_image_url)
+        delete_image_file(cookbook.cover_image_url, db, current_user.id)
     if cookbook.cover_image_url_2 and cookbook.cover_image_url_2 != data.cover_image_url_2:
-        delete_image_file(cookbook.cover_image_url_2)
+        delete_image_file(cookbook.cover_image_url_2, db, current_user.id)
 
     cookbook.name = data.name
     cookbook.description = data.description
@@ -1339,8 +1390,8 @@ def delete_cookbook(cookbook_id: int, db: Session = Depends(get_db), current_use
     ).first()
     if not cookbook: raise HTTPException(404)
     # Clean up cover images
-    delete_image_file(cookbook.cover_image_url)
-    delete_image_file(cookbook.cover_image_url_2)
+    delete_image_file(cookbook.cover_image_url, db, current_user.id)
+    delete_image_file(cookbook.cover_image_url_2, db, current_user.id)
     db.delete(cookbook)
     db.commit()
     return {"msg": "Deleted"}
@@ -2250,6 +2301,31 @@ def export_cookbook_pdf(cookbook_id: int, db: Session = Depends(get_db), current
 
 # --- EXPORT/IMPORT ---
 
+_ZIP_IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif")
+
+
+def _safe_zip_members(zf: zipfile.ZipFile) -> list:
+    """v2.2.0: names that may be extracted from a backup ZIP: `zest.db` at the top
+    level and `uploads/<file>` images (no subfolders). Anything else — `..`,
+    absolute paths, backslashes, nested folders, non-image files in uploads —
+    rejects the WHOLE archive before a single file is written."""
+    allowed, bad = [], []
+    for name in zf.namelist():
+        if name.endswith("/"):
+            continue  # directory entries
+        if name == "zest.db":
+            allowed.append(name)
+            continue
+        parts = name.split("/")
+        ok = (len(parts) == 2 and parts[0] == "uploads" and parts[1] not in ("", ".", "..")
+              and "\\" not in name and "\x00" not in name and not name.startswith("/")
+              and parts[1].lower().endswith(_ZIP_IMAGE_EXT))
+        (allowed if ok else bad).append(name)
+    if bad:
+        raise HTTPException(400, f"Backup contains {len(bad)} unsafe or unexpected path(s): {bad[:3]}")
+    return allowed
+
+
 def require_admin(current_user: models.User = Depends(get_current_user)) -> models.User:
     """v2.2.0 (security): whole-instance operations are for the admin only.
     Before, ANY signed-in user could download the entire database (every user's
@@ -2338,7 +2414,8 @@ async def import_database(file: UploadFile = File(...), current_user: models.Use
         images_count = 0
 
         with zipfile.ZipFile(zip_buffer, 'r') as zip_file:
-            if 'zest.db' in zip_file.namelist():
+            members = _safe_zip_members(zip_file)  # validates every path first
+            if 'zest.db' in members:
                 zip_file.extract('zest.db', 'data/')
                 import sqlite3
                 conn = sqlite3.connect('data/zest.db')
@@ -2346,12 +2423,14 @@ async def import_database(file: UploadFile = File(...), current_user: models.Use
                 cursor.execute("SELECT COUNT(*) FROM recipes")
                 recipes_count = cursor.fetchone()[0]
                 conn.close()
-            for file_name in zip_file.namelist():
+            for file_name in members:
                 if file_name.startswith('uploads/'):
                     zip_file.extract(file_name, 'app/static/')
                     images_count += 1
 
         return {"message": "Imported successfully", "recipes": recipes_count, "images": images_count}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Import error: {str(e)}")
 
@@ -2582,15 +2661,15 @@ def delete_all_examples(db: Session = Depends(get_db), current_user: models.User
         models.Cookbook.is_example == True
     ).delete(synchronize_session='fetch')
 
-    # Clean up seed photos from uploads
+    # Clean up seed photos from uploads. The example photos are ONE shared file
+    # for every account: deleting them all broke the examples of every other user.
+    # Only the unused ones go.
+    db.flush()
     uploads_dir = "app/static/uploads"
     if os.path.exists(uploads_dir):
         for f in os.listdir(uploads_dir):
             if f.startswith("seed_"):
-                try:
-                    os.remove(os.path.join(uploads_dir, f))
-                except Exception:
-                    pass
+                delete_image_file(f"/static/uploads/{f}", db, current_user.id)
 
     db.commit()
 
@@ -2708,16 +2787,19 @@ async def restore_backup(filename: str, db: Session = Depends(get_db), current_u
         _perform_backup(db, include_images=True)
 
         with zipfile.ZipFile(filepath, 'r') as zf:
+            members = _safe_zip_members(zf)  # validates every path first
             # Restore DB
-            if "zest.db" in zf.namelist():
+            if "zest.db" in members:
                 zf.extract("zest.db", "data/")
 
             # Restore images if they exist
-            for name in zf.namelist():
+            for name in members:
                 if name.startswith("uploads/"):
                     zf.extract(name, "app/static/")
 
         return {"message": "Backup restored. Restart the application to see changes."}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f"Restore error: {str(e)}")
 
@@ -2829,7 +2911,7 @@ def delete_memory(memory_id: int, db: Session = Depends(get_db), current_user: m
 
     # Delete photo files from disk
     for photo in db_memory.photos:
-        delete_image_file(photo.image_url)
+        delete_image_file(photo.image_url, db, current_user.id)
 
     db.delete(db_memory)
     db.commit()
@@ -2891,7 +2973,7 @@ def delete_memory_photo(memory_id: int, photo_id: int, db: Session = Depends(get
     if not db_photo:
         raise HTTPException(404, "Photo not found")
 
-    delete_image_file(db_photo.image_url)
+    delete_image_file(db_photo.image_url, db, current_user.id)
     db.delete(db_photo)
     db.commit()
     return {"message": "Photo deleted"}

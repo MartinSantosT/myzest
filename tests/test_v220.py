@@ -184,3 +184,64 @@ def test_recipe_without_servings_is_saved(client, auth_headers):
                                         "category_ids": [], "tag_ids": []}, headers=auth_headers)
     assert r.status_code == 200, r.text
     assert r.json()["servings"] == 1
+
+
+# --- Deleting files: only your own, only inside uploads/ ---------------------
+
+def _victim_photo(db):
+    import uuid
+    b = models.User(email="b@zest.local", name="B", password_hash="x", is_admin=False)
+    db.add(b); db.commit(); db.refresh(b)
+    name = f"v220-{uuid.uuid4().hex}.jpg"
+    path = os.path.join("app", "static", "uploads", name)
+    with open(path, "wb") as f:
+        f.write(b"\xff\xd8 not important")
+    url = f"/static/uploads/{name}"
+    db.add(models.Recipe(title="B's", image_url=url, user_id=b.id)); db.commit()
+    return url, path
+
+
+def test_user_cannot_delete_another_users_photo(client, db, auth_headers):
+    url, path = _victim_photo(db)
+    try:
+        assert client.delete(f"/upload/?url={url}", headers=auth_headers).status_code == 403
+        assert os.path.exists(path)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def test_cookbook_cover_cannot_delete_another_users_photo(client, db, auth_headers, test_user):
+    url, path = _victim_photo(db)
+    try:
+        cb = models.Cookbook(name="trick", user_id=test_user.id, cover_image_url=url)
+        db.add(cb); db.commit(); db.refresh(cb)
+        assert client.delete(f"/cookbooks/{cb.id}", headers=auth_headers).status_code == 200
+        assert os.path.exists(path)
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
+
+def test_delete_upload_rejects_path_traversal(client, auth_headers):
+    import uuid
+    sentinel = os.path.join("app", "static", f"v220-sentinel-{uuid.uuid4().hex}.txt")
+    with open(sentinel, "w") as f:
+        f.write("keep me")
+    try:
+        r = client.delete(f"/upload/?url=/static/uploads/../{os.path.basename(sentinel)}", headers=auth_headers)
+        assert r.status_code == 400 and os.path.exists(sentinel)
+    finally:
+        os.remove(sentinel)
+
+
+def test_backup_zip_with_unsafe_paths_is_rejected(client):
+    import zipfile
+    r = client.post("/auth/register", json={"name": "Admin", "email": "admin@zest.local", "password": "secret1"})
+    h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    for bad in ("../escape.txt", "uploads/sub/x.jpg", "uploads/page.html", "app/main.py"):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr(bad, b"payload")
+        resp = client.post("/import/database", files={"file": ("b.zip", buf.getvalue(), "application/zip")}, headers=h)
+        assert resp.status_code == 400, (bad, resp.status_code)

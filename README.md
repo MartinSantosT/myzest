@@ -95,13 +95,12 @@ Every recipe manager out there treats food like data: title, ingredients, steps,
 
 Multi-arch image (amd64 + arm64: PCs, servers, Raspberry Pi 4/5, most NAS):
 
-<!-- TODO v2.2.0: replace DOCKERHUB_USER with the real Docker Hub user once the repository exists -->
 ```bash
 docker run -d --name zest --restart unless-stopped -p 8000:8000 \
   -e ZEST_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" \
   -v "$PWD/zest-data:/app/data" \
   -v "$PWD/zest-uploads:/app/app/static/uploads" \
-  DOCKERHUB_USER/zest:latest
+  mast1974/zest:latest
 ```
 
 Or with Docker Compose — save this as `docker-compose.yml` and run `docker compose up -d`:
@@ -109,7 +108,7 @@ Or with Docker Compose — save this as `docker-compose.yml` and run `docker com
 ```yaml
 services:
   zest:
-    image: DOCKERHUB_USER/zest:latest   # or pin a version, e.g. :2.2.0
+    image: mast1974/zest:latest   # or pin a version, e.g. :2.2.0
     container_name: zest
     restart: unless-stopped
     ports:
@@ -231,7 +230,7 @@ ports:
 
 ```bash
 docker compose pull && docker compose up -d
-# or, with plain docker run: docker pull DOCKERHUB_USER/zest:latest, then remove and re-run the container
+# or, with plain docker run: docker pull mast1974/zest:latest, then remove and re-run the container
 ```
 
 **Built from source:**
@@ -251,7 +250,7 @@ docker compose down && docker compose up -d --build
 
 **Belt and suspenders:** Zest also creates an automatic backup before any in-app restore (Settings → Backups). For peace of mind on a major upgrade, you can manually export a full backup ZIP first via Settings → Backups → "Export full backup".
 
-**Pinning to a specific version** (optional): with the image, use a version tag (`DOCKERHUB_USER/zest:2.2.0`) instead of `latest`. From source, run `git fetch --tags && git checkout v2.2.0`; use `git checkout main && git pull` to come back to the latest.
+**Pinning to a specific version** (optional): with the image, use a version tag (`mast1974/zest:2.2.0`) instead of `latest`. From source, run `git fetch --tags && git checkout v2.2.0`; use `git checkout main && git pull` to come back to the latest.
 
 **How do I know there is a new version?** When the admin opens `/app`, the server compares its version with the latest release published on GitHub (one request to the GitHub API, cached for an hour) and, if there is a newer one, shows an orange banner in the bottom-right with links to the release notes and to these update instructions. "Later" hides it for 24 hours. Regular users never see it.
 
