@@ -44,6 +44,14 @@
   <img src="screenshots/grid.png" width="720" alt="Recipe Collection — Dark Mode">
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center"><img src="screenshots/light.png" width="360" alt="Recipe Collection — Light Mode"><br><sub>Light mode</sub></td>
+    <td align="center"><img src="screenshots/detail.png" width="360" alt="Recipe detail"><br><sub>Recipe detail</sub></td>
+    <td align="center"><img src="screenshots/cooking.png" width="360" alt="Cooking mode"><br><sub>Cooking mode, step by step with timers</sub></td>
+  </tr>
+</table>
+
 ---
 
 ## Why Zest?
