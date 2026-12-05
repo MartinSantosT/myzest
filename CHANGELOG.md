@@ -1,5 +1,13 @@
 # Changelog
 
+## v2.2.2 — Layout fix, part 2
+
+### 🐛 Fixes
+- **Desktop layout:** the recipe area was as wide as the whole window plus the sidebar, so the right-most column was cut off. It now fits the screen.
+
+### ⬆️ Updating
+`docker compose pull && docker compose up -d` (published image) or `git pull && docker compose down && docker compose up -d --build` (from source). No data changes.
+
 ## v2.2.1 — Layout fix
 
 ### 🐛 Fixes
