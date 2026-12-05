@@ -37,12 +37,10 @@
 ---
 
 <p align="center">
-  <!-- TODO v2.2.0: re-record — probably still shows the old 12-example grid -->
-  <img src="screenshots/zest-demo.gif" width="720" alt="Zest Demo — Recipes, Memories, Moment Cards">
+  <img src="screenshots/zest-demo.gif" width="720" alt="Zest Demo — recipe list, recipe detail and cooking mode">
 </p>
 
 <p align="center">
-  <!-- TODO v2.2.0: replace — shows 12 examples with the #Example tag (now 4 examples with an EXAMPLE badge) -->
   <img src="screenshots/grid.png" width="720" alt="Recipe Collection — Dark Mode">
 </p>
 
@@ -354,6 +352,10 @@ Every text of the interface lives in one JSON file per language, in [`app/static
    python scripts/check_locales.py fr
    ```
 5. Restart Zest, pick the language in **Settings → Language**, have a look, and open a pull request.
+
+<p align="center">
+  <img src="screenshots/languages.png" width="480" alt="Settings — Language selector">
+</p>
 
 Missing keys are not fatal: anything not yet translated shows in English, so a partial translation is already useful. Browsers set to that language get it automatically on their first visit.
 
